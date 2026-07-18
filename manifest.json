@@ -1,0 +1,17 @@
+{
+  "name": "Mursten – Udlejnings- & formueoverblik",
+  "short_name": "Mursten",
+  "description": "Dansk regnemaskine til udlejningsejendomme, boligøkonomi og formueoverblik",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EDEFF2",
+  "theme_color": "#2B5C8A",
+  "lang": "da",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
