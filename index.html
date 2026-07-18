@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mursten – Udlejnings- &amp; formueoverblik</title>
+<style>
+  :root{
+    --bg: #EDEFF2;
+    --paper: #FFFFFF;
+    --ink: #16233A;
+    --ink-soft: #5C6B82;
+    --ink-faint: #93A0B4;
+    --blue: #2B5C8A;
+    --blue-soft: rgba(43,92,138,0.08);
+    --blue-line: rgba(43,92,138,0.16);
+    --computed-bg: rgba(92,107,130,0.07);
+    --computed-line: rgba(92,107,130,0.22);
+    --brick: #B23B2E;
+    --brick-soft: rgba(178,59,46,0.08);
+    --green: #1D7355;
+    --green-soft: rgba(29,115,85,0.08);
+    --shadow: 0 30px 60px -20px rgba(22,35,58,0.28);
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0; min-height:100vh;
+    background: var(--bg);
+    display:flex; align-items:center; justify-content:center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
+
+  .phone{
+    position:relative;
+    width:100%; max-width:400px; margin:24px;
+    background: var(--paper);
+    border-radius:32px;
+    box-shadow: var(--shadow);
+    overflow:hidden;
+    display:flex; flex-direction:column;
+    height:760px;
+  }
+
+  .intro-overlay{
+    position:absolute; inset:0; z-index:50;
+    background: rgba(22,35,58,0.55);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .intro-card{
+    background:var(--paper); border-radius:20px; padding:26px 22px 20px;
+    width:100%; box-shadow:0 20px 40px -12px rgba(0,0,0,0.35);
+  }
+  .intro-dots{ display:flex; gap:6px; justify-content:center; margin-bottom:16px; }
+  .intro-dots span{
+    width:7px; height:7px; border-radius:999px; background:var(--blue-line);
+  }
+  .intro-dots span.active{ background:var(--blue); }
+  .intro-icon{ font-size:32px; margin-bottom:10px; text-align:center; }
+  .intro-card h3{ margin:0 0 8px; font-size:17px; color:var(--ink); text-align:center; }
+  .intro-card p{ margin:0; font-size:13px; color:var(--ink-soft); line-height:1.6; text-align:center; }
+  .intro-actions{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:20px;
+  }
+  .intro-skip{
+    border:none; background:none; color:var(--ink-faint);
+    font-size:12.5px; cursor:pointer; font-family:inherit;
+  }
+  .intro-next{
+    border:none; background:var(--blue); color:#fff;
+    font-size:13px; font-weight:600; padding:10px 20px; border-radius:10px;
+    cursor:pointer; font-family:inherit;
+  }
+
+  .detail-overlay{
+    position:absolute; inset:0; z-index:60;
+    background: rgba(22,35,58,0.55);
+    display:flex; align-items:flex-end;
+  }
+  .detail-card{
+    background:var(--paper); border-radius:20px 20px 0 0;
+    width:100%; max-height:82%; display:flex; flex-direction:column;
+    box-shadow:0 -10px 30px rgba(0,0,0,0.3);
+  }
+  .detail-header{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:18px 20px 12px; border-bottom:1px solid var(--computed-line);
+  }
+  .detail-navn{ font-size:16px; font-weight:700; color:var(--ink); }
+  .detail-close{
+    border:none; background:none; color:var(--ink-faint);
+    font-size:20px; cursor:pointer; padding:2px 6px; line-height:1;
+  }
+  .detail-close:hover{ color:var(--brick); }
+  .detail-body{ overflow-y:auto; padding:14px 20px 22px; }
+  .detail-body .label{ margin-top:14px; }
+  .detail-body .label:first-child{ margin-top:0; }
+
+  header{
+    position:relative;
+    padding:28px 24px 18px;
+    background-color: var(--blue);
+    background-image:
+      linear-gradient(335deg, rgba(255,255,255,0.09) 23px, transparent 23px),
+      linear-gradient(155deg, rgba(255,255,255,0.09) 23px, transparent 23px),
+      linear-gradient(335deg, rgba(255,255,255,0.09) 23px, transparent 23px),
+      linear-gradient(155deg, rgba(255,255,255,0.09) 23px, transparent 23px);
+    background-size: 58px 58px;
+    background-position: 0px 2px, 4px 35px, 29px 32px, 34px 6px;
+  }
+  header h1{
+    margin:0; font-size:26px; font-weight:700; color:#fff;
+    letter-spacing:0.2px;
+  }
+  header p{ margin:4px 0 0; font-size:12.5px; color:rgba(255,255,255,0.75); }
+  .satser-badge{
+    display:inline-block; margin-left:4px; padding:1px 6px;
+    background:rgba(255,255,255,0.15); border-radius:999px; font-size:10px;
+  }
+  .reset-all{
+    position:absolute; top:28px; right:22px;
+    font-size:11px; color:rgba(255,255,255,0.65);
+    text-decoration:underline; text-underline-offset:2px;
+    background:none; border:none; cursor:pointer; font-family:inherit;
+  }
+  .reset-all:hover{ color:#fff; }
+
+  .label{
+    text-transform:uppercase;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:0.08em;
+    color: var(--blue);
+    margin: 16px 0 6px;
+  }
+  .label:first-child{ margin-top:0; }
+
+  main{ flex:1; overflow-y:auto; padding:18px 22px 22px; }
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  .field{ margin-bottom:10px; }
+  .field-row{ display:flex; gap:10px; }
+  .field-row .field{ flex:1; }
+  .field label.f-label{
+    display:block; font-size:12.5px; color:var(--ink-soft); margin-bottom:3px;
+  }
+  .field input[type="text"], .field select{
+    width:100%;
+    border:1px solid var(--blue-line);
+    background: var(--blue-soft);
+    border-radius:10px;
+    padding:9px 10px;
+    font-size:14.5px;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    color: var(--ink);
+  }
+  .field select{ font-family:inherit; font-size:14px; }
+  .field input:focus-visible, .field select:focus-visible, button:focus-visible{
+    outline:2px solid var(--blue); outline-offset:1px;
+  }
+  .hint{ font-size:11px; color:var(--ink-faint); margin-top:3px; }
+  .checkfield{ display:flex; align-items:center; gap:8px; margin:14px 0; }
+  .checkfield label{ font-size:13px; color:var(--ink); }
+
+  .card{
+    background: var(--computed-bg);
+    border:1px solid var(--computed-line);
+    border-radius:14px;
+    padding:14px 16px;
+    margin-top:14px;
+  }
+  .card-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:13.5px; padding:3px 0;
+  }
+  .card-row .num{
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-weight:600;
+  }
+  .card-row.total{
+    border-top:1px solid var(--computed-line);
+    margin-top:6px; padding-top:8px;
+    font-size:15px; font-weight:700;
+  }
+  .num.positive{ color: var(--green); }
+  .num.negative{ color: var(--brick); }
+
+  .callout{
+    border-left:3px solid var(--brick);
+    background: var(--brick-soft);
+    border-radius:0 10px 10px 0;
+    padding:10px 12px;
+    font-size:12px;
+    color: var(--ink);
+    margin-top:12px;
+    line-height:1.5;
+  }
+  .note{
+    font-size:11px; color:var(--ink-faint); line-height:1.5; margin-top:12px;
+  }
+
+  .input-with-toggle{ display:flex; gap:6px; align-items:stretch; }
+  .input-with-toggle input{ flex:1; }
+  .unit-toggle{
+    display:flex; border:1px solid var(--blue-line); border-radius:10px;
+    overflow:hidden; flex:0 0 auto;
+  }
+  .unit-btn{
+    border:none; background:var(--paper); color:var(--ink-soft);
+    font-family:inherit; font-size:11.5px; font-weight:600;
+    padding:0 10px; cursor:pointer; white-space:nowrap;
+  }
+  .unit-btn.active{ background:var(--blue); color:#fff; }
+  .unit-btn:not(.active):hover{ background:var(--blue-soft); }
+
+  .diverse-row{ display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+  .diverse-row input{
+    border:1px solid var(--blue-line); background:var(--blue-soft); border-radius:10px;
+    padding:8px 9px; font-size:13px;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    color:var(--ink);
+  }
+  .diverse-row input.d-navn{ flex:1.6; font-family:inherit; }
+  .diverse-row input.d-værdi{ flex:1; }
+  .diverse-row .d-remove{
+    flex:0 0 auto; border:none; background:none; color:var(--ink-faint);
+    font-size:16px; cursor:pointer; padding:4px 6px;
+  }
+  .diverse-row .d-remove:hover{ color:var(--brick); }
+
+  .mockup-card{
+    position:relative;
+    border:1px dashed var(--blue-line);
+    background: var(--paper);
+    border-radius:14px;
+    padding:16px 16px 14px;
+    margin-top:16px;
+  }
+  .mockup-label{
+    position:absolute; top:-9px; left:12px;
+    background:var(--ink); color:#fff;
+    font-size:9.5px; font-weight:700; letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:2px 8px; border-radius:999px;
+  }
+  .mockup-card h4{ margin:6px 0 4px; font-size:13.5px; color:var(--ink); }
+  .mockup-card p{ margin:0 0 10px; font-size:12px; color:var(--ink-soft); line-height:1.5; }
+  .mockup-btn{
+    display:inline-block; background:var(--blue); color:#fff;
+    font-size:12px; font-weight:600; padding:9px 14px; border-radius:10px;
+    border:none; cursor:pointer; font-family:inherit;
+  }
+  .mockup-btn:disabled{ opacity:1; cursor:default; }
+
+  .pos-row{
+    background: var(--computed-bg);
+    border:1px solid var(--computed-line);
+    border-radius:14px;
+    padding:12px 12px 4px;
+    margin-bottom:10px;
+  }
+  .pos-row-top{ display:flex; gap:8px; align-items:center; margin-bottom:2px; }
+  .pos-row-top select{
+    flex:1; border:1px solid var(--blue-line); background:var(--blue-soft);
+    border-radius:10px; padding:9px 10px; font-size:12.5px; color:var(--ink);
+  }
+  .pos-row .pos-remove{
+    flex:0 0 auto; border:none; background:none; color:var(--ink-faint);
+    font-size:16px; cursor:pointer; padding:2px 4px;
+  }
+  .pos-row .pos-remove:hover{ color:var(--brick); }
+  .add-pos{
+    border:1px dashed var(--blue-line); background:transparent; color:var(--blue);
+    border-radius:10px; padding:8px 12px; font-size:12.5px; font-weight:600;
+    cursor:pointer; font-family:inherit; width:100%; margin-top:4px;
+  }
+  .add-pos:hover{ background: var(--blue-soft); }
+
+  .alloc-row{ margin:8px 0; }
+  .alloc-label{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft); margin-bottom:3px; }
+  .alloc-bar{ height:7px; background:var(--blue-line); border-radius:4px; overflow:hidden; }
+  .alloc-fill{ height:100%; background:var(--blue); border-radius:4px; }
+
+  .portfolio-entry{
+    background: var(--computed-bg);
+    border:1px solid var(--computed-line);
+    border-radius:14px;
+    padding:12px 16px;
+    margin-bottom:10px;
+    cursor:pointer;
+  }
+  .portfolio-entry-header{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom:4px;
+  }
+  .portfolio-entry-header .navn{ font-weight:700; font-size:14px; color:var(--ink); }
+  .portfolio-entry-header .edit{
+    border:none; background:none; color:var(--ink-faint);
+    font-size:14px; cursor:pointer; padding:2px 6px;
+  }
+  .portfolio-entry-header .edit:hover{ color:var(--blue); }
+  .portfolio-entry-header .remove{
+    border:none; background:none; color:var(--ink-faint);
+    font-size:16px; cursor:pointer; padding:2px 4px;
+  }
+  .portfolio-entry-header .remove:hover{ color:var(--brick); }
+
+  .share-row{ display:flex; gap:8px; margin-top:16px; }
+  .share-btn{
+    flex:1; border:1px solid var(--blue-line); background:var(--blue-soft);
+    color:var(--blue); font-weight:600; font-size:12.5px; font-family:inherit;
+    border-radius:10px; padding:10px 8px; cursor:pointer;
+  }
+  .share-btn:hover{ background:var(--blue); color:#fff; }
+  .share-btn.locked{
+    background:var(--computed-bg); border-color:var(--computed-line); color:var(--ink-faint);
+  }
+  .share-btn.locked:hover{ background:var(--computed-bg); color:var(--ink-faint); }
+  .share-indicator{
+    font-size:11px; color:var(--ink-faint); text-align:center; margin-top:6px;
+    opacity:0; transition:opacity 0.4s ease;
+  }
+
+  @media print{
+    body{ background:#fff; }
+    .phone{ box-shadow:none; border-radius:0; margin:0; max-width:100%; height:auto; }
+    nav.tabs, .no-print, .reset-all, .mockup-card{ display:none !important; }
+    header{ background-image:none; }
+    input, select{ border:none !important; background:none !important; padding:2px 0 !important; }
+    .unit-toggle{ display:none !important; }
+    main{ overflow:visible; }
+  }
+
+  nav.tabs{
+    display:flex; border-top:1px solid var(--blue-line);
+    background:var(--paper);
+  }
+  nav.tabs button{
+    flex:1; border:none; background:none; cursor:pointer;
+    padding:12px 4px 14px; font-family:inherit;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    color: var(--ink-faint);
+  }
+  nav.tabs button .icon{ font-size:18px; }
+  nav.tabs button .txt{ font-size:11px; font-weight:600; }
+  nav.tabs button.active{ color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="intro-overlay" id="introOverlay">
+    <div class="intro-card">
+      <div class="intro-dots" id="introDots"></div>
+      <div id="introSlide"></div>
+      <div class="intro-actions">
+        <button class="intro-skip" id="introSkip" type="button">Spring over</button>
+        <button class="intro-next" id="introNext" type="button">N&aelig;ste</button>
+      </div>
+    </div>
+  </div>
+  <div class="detail-overlay" id="detailOverlay" style="display:none;">
+    <div class="detail-card">
+      <div class="detail-header">
+        <span class="detail-navn" id="detailNavn"></span>
+        <button class="detail-close" id="detailClose" type="button" aria-label="Luk">&times;</button>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+    </div>
+  </div>
+  <header>
+    <h1>Mursten</h1>
+    <p>Udlejnings- &amp; formueoverblik <span class="satser-badge">Satser: 2026</span></p>
+    <button class="reset-all" id="resetAll" type="button">Nulstil alt</button>
+  </header>
+
+  <main>
+    <!-- TAB 2: UDLEJNING -->
+    <section class="panel active" id="panel-udlejning">
+      <div class="label">Ejendommen</div>
+      <div class="field"><label class="f-label">K&oslash;bspris (kr)</label><input type="text" id="u_pris"></div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">Areal (m&sup2;)</label><input type="text" id="u_areal"></div>
+        <div class="field"><label class="f-label">Antal lejem&aring;l</label><input type="text" id="u_antal"></div>
+      </div>
+
+      <div class="label">Finansiering</div>
+      <div class="field">
+        <label class="f-label">Udbetaling/egenkapital</label>
+        <div class="input-with-toggle">
+          <input type="text" id="u_udbetaling">
+          <div class="unit-toggle" id="u_udbetaling_toggle">
+            <button type="button" class="unit-btn active" data-mode="%">%</button>
+            <button type="button" class="unit-btn" data-mode="kr">kr</button>
+          </div>
+        </div>
+        <div class="hint" id="u_hint_udbetaling"></div>
+      </div>
+      <div class="hint">Realkreditl&aring;net regnes automatisk som det mindste af 80% af k&oslash;bsprisen og det resterende finansieringsbehov efter udbetaling &ndash; bankl&aring;net d&aelig;kker altid resten.</div>
+
+      <div class="field-row">
+        <div class="field"><label class="f-label">Realkredit &ndash; rente (%)</label><input type="text" id="u_rk_rente"></div>
+        <div class="field"><label class="f-label">Realkredit &ndash; bidrag (%)</label><input type="text" id="u_rk_bidrag"></div>
+      </div>
+      <div class="field"><label class="f-label">Realkredit &ndash; l&oslash;betid (&aring;r)</label><input type="text" id="u_rk_løbetid"></div>
+      <div class="field-row" id="u_bank_terms_wrap">
+        <div class="field"><label class="f-label">Bankl&aring;n &ndash; rente (%)</label><input type="text" id="u_bank_rente"></div>
+        <div class="field"><label class="f-label">Bankl&aring;n &ndash; l&oslash;betid (&aring;r)</label><input type="text" id="u_bank_løbetid"></div>
+      </div>
+      <div class="card">
+        <div class="card-row"><span>Realkreditl&aring;n</span><span class="num" id="u_out_rk_beløb"></span></div>
+        <div class="card-row"><span>Bankl&aring;n (rest)</span><span class="num" id="u_out_bank_beløb"></span></div>
+      </div>
+
+      <div class="label">Leje</div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">Samlet leje (kr/md)</label><input type="text" id="u_leje"></div>
+        <div class="field"><label class="f-label">Tomgang (%)</label><input type="text" id="u_tomgang"></div>
+      </div>
+
+      <div class="label">Driftsomkostninger (&aring;rlige, kr)</div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">Grundskyld</label><input type="text" id="u_ejendomsskat"></div>
+        <div class="field"><label class="f-label">Forsikring</label><input type="text" id="u_forsikring"></div>
+      </div>
+      <div class="field">
+        <label class="f-label">Vedligeholdelse</label>
+        <div class="input-with-toggle">
+          <input type="text" id="u_vedligehold">
+          <div class="unit-toggle" id="u_vedligehold_toggle">
+            <button type="button" class="unit-btn" data-mode="total">kr/&aring;r</button>
+            <button type="button" class="unit-btn active" data-mode="m2">kr/m&sup2;</button>
+          </div>
+        </div>
+        <div class="hint" id="u_hint_vedligehold"></div>
+      </div>
+      <div class="field">
+        <label class="f-label">Administration</label>
+        <div class="input-with-toggle">
+          <input type="text" id="u_admin">
+          <div class="unit-toggle" id="u_admin_toggle">
+            <button type="button" class="unit-btn active" data-mode="%">% af leje</button>
+            <button type="button" class="unit-btn" data-mode="kr">kr/&aring;r</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="f-label">Handelsomk. ved k&oslash;b</label>
+        <div class="unit-toggle" id="u_handelsomk_toggle" style="width:100%;">
+          <button type="button" class="unit-btn active" data-mode="samlet" style="flex:1;">Samlet kr</button>
+          <button type="button" class="unit-btn" data-mode="detaljeret" style="flex:1;">Detaljeret</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-row"><span>Samlede handelsomk.</span><span class="num" id="u_out_handelsomk"></span></div>
+      </div>
+      <div id="u_handelsomk_detaljer" style="display:none;">
+        <div class="card">
+          <div class="card-row"><span>Tinglysning, sk&oslash;de</span><span class="num" id="u_out_ho_skøde"></span></div>
+          <div class="card-row"><span>Tinglysning, realkreditpant</span><span class="num" id="u_out_ho_rk_pant"></span></div>
+          <div class="card-row" id="u_ho_bank_pant_wrap"><span>Tinglysning, bankpant</span><span class="num" id="u_out_ho_bank_pant"></span></div>
+        </div>
+        <div class="hint">Tinglysning f&oslash;lger de lovbestemte 2026-satser og opdateres automatisk med k&oslash;bspris og l&aring;nebel&oslash;b.</div>
+        <div class="field">
+          <label class="f-label">Kurtage/kursskæring, realkredit (% af l&aring;n)</label>
+          <input type="text" id="u_ho_rk_stiftelse">
+          <div class="hint" id="u_hint_ho_rk_stiftelse"></div>
+        </div>
+        <div class="field" id="u_ho_bank_stiftelse_wrap">
+          <label class="f-label">Etableringsgebyr, bankl&aring;n (fast bel&oslash;b)</label>
+          <input type="text" id="u_ho_bank_etablering">
+        </div>
+        <div class="field" id="u_ho_bank_provision_wrap">
+          <label class="f-label">Stiftelsesprovision, bankl&aring;n (% af l&aring;n, loft 10.000 kr)</label>
+          <input type="text" id="u_ho_bank_stiftelse">
+          <div class="hint" id="u_hint_ho_bank_stiftelse"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label class="f-label">Advokat</label><input type="text" id="u_ho_advokat"></div>
+          <div class="field"><label class="f-label">Diverse</label><input type="text" id="u_ho_diverse"></div>
+        </div>
+        <div class="hint">Bankpant/bankl&aring;ngebyrer vises kun, n&aring;r beregningen faktisk inkluderer et bankl&aring;n.</div>
+      </div>
+
+      <div class="label">Diverse driftsudgifter</div>
+      <div id="u_diverse_list"></div>
+      <button class="add-pos" id="u_diverse_add" type="button">+ Tilf&oslash;j post (fx skadedyr, renovation)</button>
+
+      <div class="label">Skat</div>
+      <div class="unit-toggle" id="u_ejerform_toggle" style="width:100%;">
+        <button type="button" class="unit-btn active" data-mode="privat" style="flex:1;">Privat</button>
+        <button type="button" class="unit-btn" data-mode="virksomhed" style="flex:1;">Virksomhed</button>
+      </div>
+      <div class="field" style="margin-top:10px;"><label class="f-label">Skattesats (%)</label><input type="text" id="u_skattesats"></div>
+      <div class="hint">Privat udlejning beskattes typisk som kapitalindkomst (grov antagelse: op til ca. 42% marginalt). Et selskab betaler selskabsskat (22% i 2026), men der kommer skat oveni, hvis overskuddet senere udloddes som udbytte til dig personligt. Den pr&aelig;cise sats afh&aelig;nger af din &oslash;vrige &oslash;konomi &ndash; tal med en revisor.</div>
+
+      <div class="label">Vis regnskab for</div>
+      <div class="unit-toggle" id="u_periode_toggle" style="width:100%;">
+        <button type="button" class="unit-btn" data-mode="ar1" style="flex:1;">1. &aring;r</button>
+        <button type="button" class="unit-btn active" data-mode="efterfolgende" style="flex:1;">Efterf&oslash;lgende &aring;r</button>
+      </div>
+      <div class="card">
+        <div class="card-row"><span>Bruttoafkast</span><span class="num" id="u_out_brutto"></span></div>
+        <div class="card-row"><span>Nettoafkast</span><span class="num" id="u_out_netto"></span></div>
+        <div class="card-row"><span>Lejeindt&aelig;gt efter tomgang/&aring;r</span><span class="num" id="u_out_lejeindtægt"></span></div>
+        <div class="card-row"><span>Samlede udgifter/&aring;r</span><span class="num" id="u_out_udgifter"></span></div>
+        <div class="card-row"><span>Cashflow f&oslash;r skat/&aring;r</span><span class="num" id="u_out_cashflow"></span></div>
+        <div class="card-row"><span>Beregnet skat/&aring;r</span><span class="num" id="u_out_skat"></span></div>
+        <div class="card-row total"><span>Cashflow efter skat/&aring;r</span><span class="num" id="u_out_cashflow_efter"></span></div>
+        <div class="card-row"><span>Cash-on-cash afkast (efter skat)</span><span class="num" id="u_out_coc"></span></div>
+      </div>
+      <div class="note">Renteandelen (inkl. realkreditbidrag, som en forenkling) antages fradragsberettiget &ndash; afdrag er det ikke. Bygger p&aring; f&oslash;rste &aring;rs rente. Skattetallet er en grov tommelfingerregel, ikke en skatteberegning &ndash; tal med en revisor om din konkrete situation.</div>
+
+      <div class="label">Gem denne ejendom</div>
+      <div class="field"><label class="f-label">Navn/adresse</label><input type="text" id="u_portefolje_navn" placeholder="fx Blomstervej 12"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="add-pos" id="u_add_portefolje_btn" type="button" style="flex:1;">+ Tilf&oslash;j til portef&oslash;lje</button>
+        <button class="add-pos" id="u_annuller_rediger_btn" type="button" style="flex:0 0 auto; display:none;">Annull&eacute;r</button>
+      </div>
+      <div class="hint" id="u_portefolje_indikator" style="opacity:0; transition:opacity 0.4s ease;">Tilf&oslash;jet til portef&oslash;ljen &#10003;</div>
+    </section>
+
+    <!-- TAB 3: FORMUE -->
+    <section class="panel" id="panel-formue">
+      <div class="label">Friv&aelig;rdi i bolig</div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">V&aelig;rdi nu (kr)</label><input type="text" id="f_bolig_værdi"></div>
+        <div class="field"><label class="f-label">Restg&aelig;ld nu (kr)</label><input type="text" id="f_bolig_restgæld"></div>
+      </div>
+      <div class="field"><label class="f-label">Forventet v&aelig;rdistigning (%/&aring;r)</label><input type="text" id="f_bolig_stigning"></div>
+
+      <div class="label">Friv&aelig;rdi i udlejningsejendom</div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">V&aelig;rdi nu (kr)</label><input type="text" id="f_udlejning_værdi"></div>
+        <div class="field"><label class="f-label">Restg&aelig;ld nu (kr)</label><input type="text" id="f_udlejning_restgæld"></div>
+      </div>
+      <div class="field"><label class="f-label">Forventet v&aelig;rdistigning (%/&aring;r)</label><input type="text" id="f_udlejning_stigning"></div>
+
+      <div class="label">Andre investeringer</div>
+      <div id="f_positioner"></div>
+      <button class="add-pos" id="f_add_btn" type="button">+ Tilf&oslash;j investering</button>
+
+      <div class="card">
+        <div class="card-row total"><span>Samlet formue</span><span class="num" id="f_out_total"></span></div>
+      </div>
+
+      <div class="label">Fordeling</div>
+      <div id="f_allocation"></div>
+
+      <div class="label">Om 1 &aring;r (fremskrivning)</div>
+      <div class="card">
+        <div class="card-row"><span>+ V&aelig;rdistigning, bolig</span><span class="num" id="f_out_proj_bolig"></span></div>
+        <div class="card-row"><span>+ V&aelig;rdistigning, udlejningsejendom</span><span class="num" id="f_out_proj_udlejning"></span></div>
+        <div class="card-row"><span>+ Cashflow fra udlejning (portef&oslash;lje)</span><span class="num" id="f_out_proj_cashflow"></span></div>
+        <div class="card-row"><span>+ Afkast, andre investeringer</span><span class="num" id="f_out_proj_investeringer"></span></div>
+        <div class="card-row total"><span>Forventet formue om 1 &aring;r</span><span class="num" id="f_out_proj_total"></span></div>
+      </div>
+      <div class="hint">Cashflowet hentes automatisk fra Portef&oslash;lje-fanens "efterf&oslash;lgende &aring;r"-tal. Restg&aelig;ld antages u&aelig;ndret &ndash; afdrag over &aring;ret er ikke talt med her.</div>
+
+      <div class="share-row no-print">
+        <button class="share-btn" id="f_share_btn" type="button">&#128228; Del</button>
+        <button class="share-btn locked" id="f_pdf_btn" type="button">&#128274; Gem som PDF (Plus)</button>
+      </div>
+      <div class="share-indicator no-print" id="f_share_indikator">Kopieret til udklipsholder &#10003;</div>
+    </section>
+
+    <!-- TAB 4: PORTEFØLJE -->
+    <section class="panel" id="panel-portefolje">
+      <div class="label">Vis tal for</div>
+      <div class="unit-toggle" id="p_periode_toggle" style="width:100%;">
+        <button type="button" class="unit-btn" data-mode="ar1" style="flex:1;">1. &aring;r</button>
+        <button type="button" class="unit-btn active" data-mode="efterfolgende" style="flex:1;">Efterf&oslash;lgende &aring;r</button>
+      </div>
+      <div class="hint">1. &aring;r inkluderer handelsomkostningerne ved k&oslash;bet oveni de l&oslash;bende udgifter &ndash; efterf&oslash;lgende &aring;r g&oslash;r ikke, da de kun betales &eacute;n gang.</div>
+
+      <div class="card">
+        <div class="card-row"><span>Antal ejendomme</span><span class="num" id="p_out_antal"></span></div>
+        <div class="card-row"><span>Samlet ejendomsv&aelig;rdi</span><span class="num" id="p_out_værdi"></span></div>
+        <div class="card-row"><span>Samlet investeret kapital</span><span class="num" id="p_out_investeret"></span></div>
+        <div class="card-row total"><span>Samlet cashflow/&aring;r</span><span class="num" id="p_out_cashflow"></span></div>
+        <div class="card-row"><span>Samlet cash-on-cash</span><span class="num" id="p_out_coc"></span></div>
+      </div>
+
+      <div class="label">Ejendomme</div>
+      <div id="p_liste"></div>
+      <div class="hint" id="p_tom_besked">Ingen ejendomme endnu &ndash; tilf&oslash;j en fra Udlejnings-fanen.</div>
+
+      <div class="mockup-card">
+        <span class="mockup-label">Eksempel &ndash; ikke funktionel</span>
+        <h4>&#128274; Mursten Plus</h4>
+        <p>Den gratis version viser op til 2 ejendomme i porteføljen. Et engangsk&oslash;b p&aring; 39 kr giver ubegr&aelig;nsede ejendomme, PDF-eksport og detaljeret handelsomk-beregning &ndash; og st&oslash;tter den fortsatte udvikling af appen.</p>
+        <button class="mockup-btn" type="button" disabled>Opgrader &ndash; 39 kr</button>
+      </div>
+
+      <div class="share-row no-print">
+        <button class="share-btn" id="p_share_btn" type="button">&#128228; Del</button>
+        <button class="share-btn locked" id="p_pdf_btn" type="button">&#128274; Gem som PDF (Plus)</button>
+      </div>
+      <div class="share-indicator no-print" id="p_share_indikator">Kopieret til udklipsholder &#10003;</div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="udlejning" type="button"><span class="icon">&#127970;</span><span class="txt">Udlejning</span></button>
+    <button class="tab-btn" data-tab="formue" type="button"><span class="icon">&#128202;</span><span class="txt">Formue</span></button>
+    <button class="tab-btn" data-tab="portefolje" type="button"><span class="icon">&#128193;</span><span class="txt">Portef&oslash;lje</span></button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  // ---------- helpers ----------
+  function parseNum(str){
+    if (str === null || str === undefined) return NaN;
+    let s = String(str).trim();
+    if (s === '') return NaN;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/\./g, '');
+    return parseFloat(s);
+  }
+  function formatNumber(n){
+    if (!isFinite(n)) return '0';
+    if (Object.is(n, -0)) n = 0;
+    const rounded = Math.round(n * 100) / 100;
+    const parts = rounded.toFixed(2).split('.');
+    let intPart = parts[0];
+    const decPart = parts[1];
+    const neg = intPart.startsWith('-');
+    if (neg) intPart = intPart.slice(1);
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    let result = (neg ? '-' : '') + intPart;
+    if (decPart !== '00') result += ',' + decPart;
+    return result;
+  }
+  function kr(n){ return formatNumber(n) + ' kr'; }
+  function pct(n){ if (!isFinite(n)) n = 0; return n.toFixed(1).replace('.', ',') + '%'; }
+  function getVal(id){ const v = parseNum(document.getElementById(id).value); return isFinite(v) ? v : 0; }
+  function setVal(id, value){ document.getElementById(id).value = formatNumber(value); }
+
+  // Lagrings-lag: bruger Claude's artifact-lagring (window.storage) når den findes,
+  // og falder ellers tilbage til browserens egen localStorage - så filen også virker
+  // uden for Claude (GitHub Pages, lokalt åbnet fil, osv.)
+  const brugerClaudeStorage = (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');
+  const store = {
+    async get(key){
+      if (brugerClaudeStorage) {
+        try { return await window.storage.get(key, false); } catch(e){ return null; }
+      }
+      try {
+        const v = localStorage.getItem(key);
+        return v !== null ? { value: v } : null;
+      } catch(e){ return null; }
+    },
+    async set(key, value){
+      if (brugerClaudeStorage) {
+        try { return await window.storage.set(key, value, false); } catch(e){ return null; }
+      }
+      try { localStorage.setItem(key, value); return { value }; } catch(e){ return null; }
+    },
+    async delete(key){
+      if (brugerClaudeStorage) {
+        try { return await window.storage.delete(key, false); } catch(e){ return null; }
+      }
+      try { localStorage.removeItem(key); return {}; } catch(e){ return null; }
+    }
+  };
+  function annuityPayment(principal, annualRatePct, years){
+    const r = (annualRatePct/100)/12;
+    const n = years*12;
+    if (n <= 0) return 0;
+    if (r === 0) return principal/n;
+    return principal * r / (1 - Math.pow(1+r, -n));
+  }
+
+  // ---------- tabs ----------
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ================= TAB 2: UDLEJNING =================
+  const udlejningDefaults = {
+    pris:1500000, areal:200, antal:2,
+    udbetalingRaw:5, udbetalingMode:'%',
+    rk_rente:4, rk_bidrag:1, rk_løbetid:30,
+    bank_rente:7, bank_løbetid:15,
+    leje:16000, tomgang:5,
+    ejendomsskat:10000, forsikring:8000,
+    vedligeholdRaw:60, vedligeholdMode:'m2',
+    adminRaw:6, adminMode:'%',
+    handelsomkMode:'samlet',
+    ho_rk_stiftelse:0.25, ho_bank_etablering:3000, ho_bank_stiftelse:2, ho_advokat:8000, ho_diverse:2000,
+    diverse:[{navn:'Renovation', værdi:1800},{navn:'Skadedyrsbek\u00e6mpelse', værdi:450}],
+    ejerform:'privat', skattesats:42
+  };
+
+  function createDiverseRow(item){
+    item = item || { navn:'', værdi:0 };
+    const row = document.createElement('div');
+    row.className = 'diverse-row';
+    row.innerHTML =
+      '<input type="text" class="d-navn" placeholder="post, fx skadedyr">' +
+      '<input type="text" class="d-værdi" placeholder="kr/&aring;r">' +
+      '<button class="d-remove" type="button" aria-label="Fjern">&times;</button>';
+    row.querySelector('.d-navn').value = item.navn;
+    row.querySelector('.d-værdi').value = formatNumber(item.værdi);
+    row.querySelector('.d-remove').addEventListener('click', () => {
+      row.remove();
+      renderUdlejning();
+      saveUdlejning();
+    });
+    ['input','change'].forEach(evt => row.addEventListener(evt, () => { renderUdlejning(); saveUdlejning(); }));
+    return row;
+  }
+  function readDiverse(){
+    return Array.from(document.querySelectorAll('#u_diverse_list .diverse-row')).map(row => ({
+      navn: row.querySelector('.d-navn').value,
+      værdi: parseNum(row.querySelector('.d-værdi').value) || 0
+    }));
+  }
+  document.getElementById('u_diverse_add').addEventListener('click', () => {
+    document.getElementById('u_diverse_list').appendChild(createDiverseRow());
+    renderUdlejning();
+    saveUdlejning();
+  });
+
+  // generisk kr/%-toggle wiring for alle .unit-toggle i udlejnings-panelet, med automatisk enhedskonvertering
+  const unitConverters = {
+    u_udbetaling_toggle: (oldMode, newMode, val) => {
+      const pris = getVal('u_pris');
+      if (newMode === 'kr') return pris * val/100;
+      return pris > 0 ? val/pris*100 : 0;
+    },
+    u_vedligehold_toggle: (oldMode, newMode, val) => {
+      const areal = getVal('u_areal');
+      if (newMode === 'm2') return areal > 0 ? val/areal : 0;
+      return val * areal;
+    },
+    u_admin_toggle: (oldMode, newMode, val) => {
+      const lejeÅrEfter = getVal('u_leje') * 12 * (1 - getVal('u_tomgang')/100);
+      if (newMode === 'kr') return lejeÅrEfter * val/100;
+      return lejeÅrEfter > 0 ? val/lejeÅrEfter*100 : 0;
+    }
+  };
+  document.querySelectorAll('#panel-udlejning .unit-toggle').forEach(group => {
+    const first = group.querySelector('.unit-btn.active');
+    group.dataset.mode = first ? first.dataset.mode : group.querySelector('.unit-btn').dataset.mode;
+    group.querySelectorAll('.unit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const oldMode = group.dataset.mode;
+        const newMode = btn.dataset.mode;
+        const converter = unitConverters[group.id];
+        if (converter && oldMode !== newMode) {
+          const inputEl = group.parentElement.querySelector('input');
+          if (inputEl) {
+            const oldVal = parseNum(inputEl.value) || 0;
+            const newVal = converter(oldMode, newMode, oldVal);
+            inputEl.value = formatNumber(Math.round(newVal*100)/100);
+          }
+        }
+        group.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        group.dataset.mode = newMode;
+        renderUdlejning();
+        saveUdlejning();
+      });
+    });
+  });
+  function setToggleMode(groupId, mode){
+    const group = document.getElementById(groupId);
+    group.dataset.mode = mode;
+    group.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  }
+
+  function setUdlejningFields(d){
+    setVal('u_pris', d.pris);
+    setVal('u_areal', d.areal);
+    setVal('u_antal', d.antal);
+    setVal('u_udbetaling', d.udbetalingRaw);
+    setToggleMode('u_udbetaling_toggle', d.udbetalingMode);
+    setVal('u_rk_rente', d.rk_rente);
+    setVal('u_rk_bidrag', d.rk_bidrag);
+    setVal('u_rk_løbetid', d.rk_løbetid);
+    setVal('u_bank_rente', d.bank_rente);
+    setVal('u_bank_løbetid', d.bank_løbetid);
+    setVal('u_leje', d.leje);
+    setVal('u_tomgang', d.tomgang);
+    setVal('u_ejendomsskat', d.ejendomsskat);
+    setVal('u_forsikring', d.forsikring);
+    setVal('u_vedligehold', d.vedligeholdRaw);
+    setToggleMode('u_vedligehold_toggle', d.vedligeholdMode);
+    setVal('u_admin', d.adminRaw);
+    setToggleMode('u_admin_toggle', d.adminMode);
+    setToggleMode('u_handelsomk_toggle', d.handelsomkMode);
+    setVal('u_ho_rk_stiftelse', d.ho_rk_stiftelse);
+    setVal('u_ho_bank_etablering', d.ho_bank_etablering);
+    setVal('u_ho_bank_stiftelse', d.ho_bank_stiftelse);
+    setVal('u_ho_advokat', d.ho_advokat);
+    setVal('u_ho_diverse', d.ho_diverse);
+    document.getElementById('u_handelsomk_detaljer').style.display = d.handelsomkMode === 'detaljeret' ? 'block' : 'none';
+    setVal('u_skattesats', d.skattesats);
+    setToggleMode('u_ejerform_toggle', d.ejerform);
+    document.getElementById('u_diverse_list').innerHTML = '';
+    (d.diverse || []).forEach(p => document.getElementById('u_diverse_list').appendChild(createDiverseRow(p)));
+  }
+
+  document.getElementById('u_ejerform_toggle').querySelectorAll('.unit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setVal('u_skattesats', btn.dataset.mode === 'virksomhed' ? 22 : 42);
+      renderUdlejning();
+      saveUdlejning();
+    });
+  });
+
+
+
+  function readUdlejning(){
+    const udbetalingMode = document.getElementById('u_udbetaling_toggle').dataset.mode;
+    const vedligeholdMode = document.getElementById('u_vedligehold_toggle').dataset.mode;
+    const adminMode = document.getElementById('u_admin_toggle').dataset.mode;
+    const ejerform = document.getElementById('u_ejerform_toggle').dataset.mode;
+    const pris = getVal('u_pris');
+    const areal = getVal('u_areal');
+    const leje = getVal('u_leje');
+    const udbetalingRaw = getVal('u_udbetaling');
+    const vedligeholdRaw = getVal('u_vedligehold');
+    const adminRaw = getVal('u_admin');
+
+    const udbetaling = udbetalingMode === '%' ? pris * udbetalingRaw/100 : udbetalingRaw;
+    const vedligeholdTotal = vedligeholdMode === 'm2' ? vedligeholdRaw * areal : vedligeholdRaw;
+
+    return {
+      pris, areal, antal: getVal('u_antal') || 1,
+      udbetalingRaw, udbetalingMode, udbetaling,
+      rk_rente: getVal('u_rk_rente'), rk_bidrag: getVal('u_rk_bidrag'), rk_løbetid: getVal('u_rk_løbetid'),
+      bank_rente: getVal('u_bank_rente'), bank_løbetid: getVal('u_bank_løbetid'),
+      leje, tomgang: getVal('u_tomgang'),
+      ejendomsskat: getVal('u_ejendomsskat'), forsikring: getVal('u_forsikring'),
+      vedligeholdRaw, vedligeholdMode, vedligeholdTotal,
+      adminRaw, adminMode,
+      handelsomkMode: document.getElementById('u_handelsomk_toggle').dataset.mode,
+      ho_rk_stiftelse: getVal('u_ho_rk_stiftelse'), ho_bank_etablering: getVal('u_ho_bank_etablering'), ho_bank_stiftelse: getVal('u_ho_bank_stiftelse'),
+      ho_advokat: getVal('u_ho_advokat'), ho_diverse: getVal('u_ho_diverse'),
+      diverse: readDiverse(),
+      ejerform, skattesats: getVal('u_skattesats')
+    };
+  }
+
+  function renderUdlejning(){
+    const d = readUdlejning();
+    document.getElementById('u_hint_udbetaling').textContent = d.udbetalingMode === '%'
+      ? 'Svarer til ' + kr(d.udbetaling)
+      : (d.pris > 0 ? 'Svarer til ' + pct(d.udbetaling/d.pris*100) + ' af k\u00f8bsprisen' : '');
+    document.getElementById('u_hint_vedligehold').textContent = d.vedligeholdMode === 'm2'
+      ? 'I alt ' + kr(d.vedligeholdTotal) + '/år ved ' + formatNumber(d.areal) + ' m\u00b2'
+      : 'Tommelfingerregel: ca. ' + kr(d.pris*0.01) + '/år';
+
+    const restlån = Math.max(0, d.pris - d.udbetaling);
+    const maksRealkredit = d.pris * 0.8;
+    const realkreditlån = Math.min(maksRealkredit, restlån);
+    const banklån = restlån - realkreditlån;
+    document.getElementById('u_out_rk_beløb').textContent = kr(realkreditlån) + (d.pris > 0 ? ' (' + pct(realkreditlån/d.pris*100) + ')' : '');
+    document.getElementById('u_out_bank_beløb').textContent = kr(banklån) + (d.pris > 0 ? ' (' + pct(banklån/d.pris*100) + ')' : '');
+
+    document.getElementById('u_handelsomk_detaljer').style.display = d.handelsomkMode === 'detaljeret' ? 'block' : 'none';
+    const harBanklån = banklån > 0;
+    document.getElementById('u_bank_terms_wrap').style.display = harBanklån ? 'flex' : 'none';
+    document.getElementById('u_ho_bank_pant_wrap').style.display = harBanklån ? 'flex' : 'none';
+    document.getElementById('u_ho_bank_stiftelse_wrap').style.display = harBanklån ? 'block' : 'none';
+    document.getElementById('u_ho_bank_provision_wrap').style.display = harBanklån ? 'block' : 'none';
+    function roundUp100(n){ return Math.ceil(n/100)*100; }
+    const tinglysningSkøde = 1850 + roundUp100(d.pris*0.006);
+    const tinglysningRkPant = 1825 + roundUp100(realkreditlån*0.0125);
+    const tinglysningBankPant = 1825 + roundUp100(banklån*0.0125);
+    document.getElementById('u_out_ho_skøde').textContent = kr(tinglysningSkøde);
+    document.getElementById('u_out_ho_rk_pant').textContent = kr(tinglysningRkPant);
+    document.getElementById('u_out_ho_bank_pant').textContent = kr(tinglysningBankPant);
+    const rkStiftelseKr = realkreditlån * (d.ho_rk_stiftelse/100);
+    const bankProvisionKr = Math.min(banklån * (d.ho_bank_stiftelse/100), 10000);
+    const bankStiftelseKr = d.ho_bank_etablering + bankProvisionKr;
+    document.getElementById('u_hint_ho_rk_stiftelse').textContent = 'Svarer til ' + kr(rkStiftelseKr) + ' \u2013 typisk 0,15-0,25% i kurtage/kursskæring';
+    document.getElementById('u_hint_ho_bank_stiftelse').textContent = 'Svarer til ' + kr(bankProvisionKr) + ' (f\u00f8r loft: ' + kr(banklån*(d.ho_bank_stiftelse/100)) + ') + ' + kr(d.ho_bank_etablering) + ' i etableringsgebyr = ' + kr(bankStiftelseKr) + ' i alt';
+
+    const rkEffektivRente = d.rk_rente + d.rk_bidrag;
+    const rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
+    const rkRenteÅr = realkreditlån * (rkEffektivRente/100);
+    const bankYdelseÅr = annuityPayment(banklån, d.bank_rente, d.bank_løbetid) * 12;
+    const bankRenteÅr = banklån * (d.bank_rente/100);
+    const ydelseÅrSamlet = rkYdelseÅr + bankYdelseÅr;
+    const renteÅrSamlet = rkRenteÅr + bankRenteÅr;
+
+    const lejeÅrFør = d.leje * 12;
+    const lejeÅrEfter = lejeÅrFør * (1 - d.tomgang/100);
+    const adminTotal = d.adminMode === '%' ? lejeÅrEfter * (d.adminRaw/100) : d.adminRaw;
+    const diverseTotal = d.diverse.reduce((sum,p) => sum + p.værdi, 0);
+    const driftsomk = d.ejendomsskat + d.forsikring + d.vedligeholdTotal + adminTotal + diverseTotal;
+    const NOI = lejeÅrEfter - driftsomk;
+    const bruttoafkast = d.pris > 0 ? (lejeÅrFør/d.pris*100) : 0;
+    const nettoafkast = d.pris > 0 ? (NOI/d.pris*100) : 0;
+    const cashflowFørSkat = NOI - ydelseÅrSamlet;
+
+    const skattepligtigt = Math.max(0, NOI - renteÅrSamlet);
+    const skatBeløb = skattepligtigt * (d.skattesats/100);
+    const cashflowEfterSkat = cashflowFørSkat - skatBeløb;
+
+    const handelsomkTotal = tinglysningSkøde + tinglysningRkPant + (harBanklån ? tinglysningBankPant : 0) + rkStiftelseKr + (harBanklån ? bankStiftelseKr : 0) + d.ho_advokat + d.ho_diverse;
+    document.getElementById('u_out_handelsomk').textContent = kr(handelsomkTotal) + (d.pris > 0 ? ' (' + pct(handelsomkTotal/d.pris*100) + ')' : '');
+    const investeret = d.udbetaling + handelsomkTotal;
+
+    const periodeMode = document.getElementById('u_periode_toggle').dataset.mode;
+    const cashflowAr1 = cashflowEfterSkat - handelsomkTotal;
+    const cashflowVist = periodeMode === 'ar1' ? cashflowAr1 : cashflowEfterSkat;
+    const udgifterVist = driftsomk + ydelseÅrSamlet + skatBeløb + (periodeMode === 'ar1' ? handelsomkTotal : 0);
+    const coc = investeret > 0 ? (cashflowVist/investeret*100) : 0;
+
+    document.getElementById('u_out_brutto').textContent = pct(bruttoafkast);
+    document.getElementById('u_out_netto').textContent = pct(nettoafkast);
+    document.getElementById('u_out_lejeindtægt').textContent = kr(lejeÅrEfter);
+    document.getElementById('u_out_udgifter').textContent = kr(udgifterVist);
+    document.getElementById('u_out_cashflow').textContent = kr(cashflowFørSkat);
+    document.getElementById('u_out_skat').textContent = kr(skatBeløb);
+    const cfe = document.getElementById('u_out_cashflow_efter');
+    cfe.textContent = kr(cashflowVist);
+    cfe.className = 'num ' + (cashflowVist >= 0 ? 'positive' : 'negative');
+    document.getElementById('u_out_coc').textContent = pct(coc);
+  }
+  function saveUdlejning(){
+    const d = readUdlejning();
+    try { store.set('mursten:udlejning', JSON.stringify(d), false); } catch(e){}
+  }
+
+  // ================= TAB 3: FORMUE =================
+  let positioner = [];
+
+  function createPosRow(pos){
+    pos = pos || { type:'Aktie/ETF', navn:'', værdi:0, afkast:5 };
+    const row = document.createElement('div');
+    row.className = 'pos-row';
+    row.innerHTML =
+      '<div class="pos-row-top">' +
+        '<select class="pos-type">' +
+          '<option' + (pos.type==='Aktie/ETF'?' selected':'') + '>Aktie/ETF</option>' +
+          '<option' + (pos.type==='Obligation'?' selected':'') + '>Obligation</option>' +
+          '<option' + (pos.type==='Kontant'?' selected':'') + '>Kontant</option>' +
+          '<option' + (pos.type==='Andet'?' selected':'') + '>Andet</option>' +
+        '</select>' +
+        '<button class="pos-remove" type="button" aria-label="Fjern">&times;</button>' +
+      '</div>' +
+      '<div class="field"><label class="f-label">Navn</label><input type="text" class="pos-navn"></div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label class="f-label">V&aelig;rdi (kr)</label><input type="text" class="pos-værdi"></div>' +
+        '<div class="field"><label class="f-label">Forventet afkast (%/&aring;r)</label><input type="text" class="pos-afkast"></div>' +
+      '</div>';
+    row.querySelector('.pos-navn').value = pos.navn;
+    row.querySelector('.pos-værdi').value = formatNumber(pos.værdi);
+    row.querySelector('.pos-afkast').value = formatNumber(pos.afkast != null ? pos.afkast : 5);
+    row.querySelector('.pos-remove').addEventListener('click', () => {
+      row.remove();
+      renderFormue();
+      saveFormue();
+    });
+    ['input','change'].forEach(evt => row.addEventListener(evt, () => { renderFormue(); saveFormue(); }));
+    return row;
+  }
+
+  function readPositioner(){
+    return Array.from(document.querySelectorAll('#f_positioner .pos-row')).map(row => ({
+      type: row.querySelector('.pos-type').value,
+      navn: row.querySelector('.pos-navn').value,
+      værdi: parseNum(row.querySelector('.pos-værdi').value) || 0,
+      afkast: parseNum(row.querySelector('.pos-afkast').value) || 0
+    }));
+  }
+
+  function renderFormue(){
+    const boligVærdi = getVal('f_bolig_værdi'), boligRestgæld = getVal('f_bolig_restgæld');
+    const udlejningVærdi = getVal('f_udlejning_værdi'), udlejningRestgæld = getVal('f_udlejning_restgæld');
+    const friBolig = boligVærdi - boligRestgæld;
+    const friUdlejning = udlejningVærdi - udlejningRestgæld;
+
+    const pos = readPositioner();
+    const grupper = { 'Aktie/ETF':0, 'Obligation':0, 'Kontant':0, 'Andet':0 };
+    pos.forEach(p => { grupper[p.type] = (grupper[p.type]||0) + p.værdi; });
+
+    const total = friBolig + friUdlejning + Object.values(grupper).reduce((a,b)=>a+b,0);
+    document.getElementById('f_out_total').textContent = kr(total);
+
+    const allocation = [
+      { label:'Friv&aelig;rdi bolig', værdi: friBolig },
+      { label:'Friv&aelig;rdi udlejningsejendom', værdi: friUdlejning },
+      { label:'Aktier/ETF', værdi: grupper['Aktie/ETF'] },
+      { label:'Obligationer', værdi: grupper['Obligation'] },
+      { label:'Kontant', værdi: grupper['Kontant'] },
+      { label:'Andet', værdi: grupper['Andet'] }
+    ].filter(a => a.værdi !== 0);
+
+    const allocEl = document.getElementById('f_allocation');
+    allocEl.innerHTML = '';
+    allocation.forEach(a => {
+      const share = total !== 0 ? (a.værdi/total*100) : 0;
+      const wrap = document.createElement('div');
+      wrap.className = 'alloc-row';
+      wrap.innerHTML =
+        '<div class="alloc-label"><span>' + a.label + '</span><span>' + pct(share) + '</span></div>' +
+        '<div class="alloc-bar"><div class="alloc-fill" style="width:' + Math.max(0,Math.min(100,share)) + '%"></div></div>';
+      allocEl.appendChild(wrap);
+    });
+
+    const boligStigning = getVal('f_bolig_stigning');
+    const udlejningStigning = getVal('f_udlejning_stigning');
+    const projBolig = boligVærdi * (boligStigning/100);
+    const projUdlejning = udlejningVærdi * (udlejningStigning/100);
+    const projCashflow = porteføljeListe.reduce((s,e) => s + e.cashflowEfterfolgende, 0);
+    const projInvesteringer = pos.reduce((s,p) => s + p.værdi * (p.afkast/100), 0);
+    const projTotal = total + projBolig + projUdlejning + projCashflow + projInvesteringer;
+
+    document.getElementById('f_out_proj_bolig').textContent = kr(projBolig);
+    document.getElementById('f_out_proj_udlejning').textContent = kr(projUdlejning);
+    const pcf = document.getElementById('f_out_proj_cashflow');
+    pcf.textContent = kr(projCashflow);
+    pcf.className = 'num ' + (projCashflow >= 0 ? 'positive' : 'negative');
+    document.getElementById('f_out_proj_investeringer').textContent = kr(projInvesteringer);
+    document.getElementById('f_out_proj_total').textContent = kr(projTotal);
+  }
+
+  function saveFormue(){
+    const data = {
+      f_bolig_værdi: getVal('f_bolig_værdi'), f_bolig_restgæld: getVal('f_bolig_restgæld'),
+      f_bolig_stigning: getVal('f_bolig_stigning'),
+      f_udlejning_værdi: getVal('f_udlejning_værdi'), f_udlejning_restgæld: getVal('f_udlejning_restgæld'),
+      f_udlejning_stigning: getVal('f_udlejning_stigning'),
+      positioner: readPositioner()
+    };
+    try { store.set('mursten:formue', JSON.stringify(data), false); } catch(e){}
+  }
+
+  document.getElementById('f_add_btn').addEventListener('click', () => {
+    document.getElementById('f_positioner').appendChild(createPosRow());
+    renderFormue();
+    saveFormue();
+  });
+
+  ['f_bolig_værdi','f_bolig_restgæld','f_bolig_stigning','f_udlejning_værdi','f_udlejning_restgæld','f_udlejning_stigning'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => { renderFormue(); saveFormue(); });
+  });
+
+  // ================= TAB 4: PORTEFØLJE =================
+  let porteføljeListe = [];
+  let redigerendeId = null;
+
+  function startRediger(entry){
+    if (!entry.data) {
+      alert('Denne ejendom blev gemt f\u00f8r redigering var muligt og kan desv\u00e6rre ikke redigeres. Slet den og tilf\u00f8j den igen for at kunne redigere fremover.');
+      return;
+    }
+    redigerendeId = entry.id;
+    setUdlejningFields(Object.assign({}, udlejningDefaults, entry.data));
+    document.getElementById('u_portefolje_navn').value = entry.navn;
+    renderUdlejning();
+    document.getElementById('u_add_portefolje_btn').textContent = '\u270E Opdat\u00e9r i portef\u00f8lje';
+    document.getElementById('u_annuller_rediger_btn').style.display = 'block';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelector('.tab-btn[data-tab="udlejning"]').classList.add('active');
+    document.getElementById('panel-udlejning').classList.add('active');
+  }
+  function afslutRediger(){
+    redigerendeId = null;
+    document.getElementById('u_add_portefolje_btn').textContent = '+ Tilf\u00f8j til portef\u00f8lje';
+    document.getElementById('u_annuller_rediger_btn').style.display = 'none';
+    document.getElementById('u_portefolje_navn').value = '';
+  }
+  document.getElementById('u_annuller_rediger_btn').addEventListener('click', afslutRediger);
+
+
+  document.getElementById('p_periode_toggle').dataset.mode = 'efterfolgende';
+  document.getElementById('p_periode_toggle').querySelectorAll('.unit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('p_periode_toggle').querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('p_periode_toggle').dataset.mode = btn.dataset.mode;
+      renderPortefolje();
+    });
+  });
+
+  function formatEntryCashflow(entry, mode){
+    return mode === 'ar1' ? entry.cashflowAr1 : entry.cashflowEfterfolgende;
+  }
+
+  function detailRow(label, value){
+    return '<div class="card-row"><span>' + label + '</span><span class="num">' + value + '</span></div>';
+  }
+
+  function visDetaljer(entry){
+    document.getElementById('detailNavn').textContent = entry.navn;
+    const d = entry.data;
+    let html = '';
+
+    html += '<div class="card">' +
+      detailRow('K\u00f8bspris', kr(entry.pris)) +
+      detailRow('Antal lejem\u00e5l', entry.antal != null ? entry.antal : '\u2013') +
+      detailRow('Udbetaling', kr(entry.udbetaling)) +
+      detailRow('Handelsomkostninger', kr(entry.handelsomkTotal)) +
+      '</div>';
+
+    if (d) {
+      const restlån = Math.max(0, d.pris - d.udbetaling);
+      const realkreditlån = Math.min(d.pris*0.8, restlån);
+      const banklån = restlån - realkreditlån;
+      html += '<div class="label">Finansiering</div><div class="card">' +
+        detailRow('Realkreditl\u00e5n', kr(realkreditlån)) +
+        '<div class="hint" style="margin:-4px 0 8px;">' + d.rk_rente + '% rente + ' + d.rk_bidrag + '% bidrag, ' + d.rk_løbetid + ' \u00e5r</div>' +
+        (banklån > 0 ? (
+          detailRow('Bankl\u00e5n', kr(banklån)) +
+          '<div class="hint" style="margin:-4px 0 0;">' + d.bank_rente + '% rente, ' + d.bank_løbetid + ' \u00e5r</div>'
+        ) : '') +
+        '</div>';
+      html += '<div class="label">Leje og drift</div><div class="card">' +
+        detailRow('Samlet leje', kr(d.leje) + '/md') +
+        detailRow('Tomgang', pct(d.tomgang)) +
+        detailRow('Grundskyld', kr(d.ejendomsskat) + '/\u00e5r') +
+        detailRow('Forsikring', kr(d.forsikring) + '/\u00e5r') +
+        detailRow('Vedligeholdelse', kr(d.vedligeholdTotal) + '/\u00e5r') +
+        '</div>';
+      html += '<div class="label">Skat</div><div class="card">' +
+        detailRow('Ejerform', d.ejerform === 'virksomhed' ? 'Virksomhed' : 'Privat') +
+        detailRow('Skattesats', pct(d.skattesats)) +
+        '</div>';
+    } else {
+      html += '<div class="hint">Denne ejendom blev gemt f\u00f8r detaljeret data blev husket, s\u00e5 kun overordnede tal er tilg\u00e6ngelige.</div>';
+    }
+
+    html += '<div class="label">Afkast</div><div class="card">' +
+      detailRow('Nettoafkast', pct(entry.nettoafkast)) +
+      detailRow('Cash-on-cash', pct(entry.coc)) +
+      detailRow('Cashflow, 1. \u00e5r', kr(entry.cashflowAr1)) +
+      detailRow('Cashflow, efterf\u00f8lgende \u00e5r', kr(entry.cashflowEfterfolgende)) +
+      '</div>';
+
+    document.getElementById('detailBody').innerHTML = html;
+    document.getElementById('detailOverlay').style.display = 'flex';
+  }
+  document.getElementById('detailClose').addEventListener('click', () => {
+    document.getElementById('detailOverlay').style.display = 'none';
+  });
+  document.getElementById('detailOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'detailOverlay') document.getElementById('detailOverlay').style.display = 'none';
+  });
+
+  function renderPortefolje(){
+    const mode = document.getElementById('p_periode_toggle').dataset.mode;
+    const antal = porteføljeListe.length;
+    const samletVærdi = porteføljeListe.reduce((s,e) => s + e.pris, 0);
+    const samletInvesteret = porteføljeListe.reduce((s,e) => s + e.udbetaling + e.handelsomkTotal, 0);
+    const samletCashflow = porteføljeListe.reduce((s,e) => s + formatEntryCashflow(e, mode), 0);
+    const samletCoc = samletInvesteret > 0 ? (samletCashflow/samletInvesteret*100) : 0;
+
+    document.getElementById('p_out_antal').textContent = antal;
+    document.getElementById('p_out_værdi').textContent = kr(samletVærdi);
+    document.getElementById('p_out_investeret').textContent = kr(samletInvesteret);
+    const pcf = document.getElementById('p_out_cashflow');
+    pcf.textContent = kr(samletCashflow);
+    pcf.className = 'num ' + (samletCashflow >= 0 ? 'positive' : 'negative');
+    document.getElementById('p_out_coc').textContent = pct(samletCoc);
+
+    const liste = document.getElementById('p_liste');
+    liste.innerHTML = '';
+    porteføljeListe.forEach(entry => {
+      const cf = formatEntryCashflow(entry, mode);
+      const div = document.createElement('div');
+      div.className = 'portfolio-entry';
+      div.innerHTML =
+        '<div class="portfolio-entry-header"><span class="navn"></span><span><button class="edit" type="button" aria-label="Redig&eacute;r">&#9998;</button><button class="remove" type="button" aria-label="Fjern">&times;</button></span></div>' +
+        '<div class="card-row"><span>K&oslash;bspris</span><span class="num"></span></div>' +
+        '<div class="card-row"><span>Antal lejem&aring;l</span><span class="num"></span></div>' +
+        '<div class="card-row"><span>Nettoafkast</span><span class="num"></span></div>' +
+        '<div class="card-row"><span>Cash-on-cash</span><span class="num"></span></div>' +
+        '<div class="card-row total"><span>Cashflow/&aring;r</span><span class="num cf"></span></div>';
+      div.querySelector('.navn').textContent = entry.navn;
+      const nums = div.querySelectorAll('.card-row .num');
+      nums[0].textContent = kr(entry.pris);
+      nums[1].textContent = entry.antal != null ? entry.antal : '–';
+      nums[2].textContent = pct(entry.nettoafkast);
+      nums[3].textContent = pct(entry.coc);
+      const cfEl = div.querySelector('.cf');
+      cfEl.textContent = kr(cf);
+      cfEl.classList.add(cf >= 0 ? 'positive' : 'negative');
+      div.querySelector('.edit').addEventListener('click', (e) => {
+        e.stopPropagation();
+        startRediger(entry);
+      });
+      div.querySelector('.remove').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        porteføljeListe = porteføljeListe.filter(e2 => e2.id !== entry.id);
+        await savePortefolje();
+        renderPortefolje();
+        renderFormue();
+      });
+      div.addEventListener('click', () => visDetaljer(entry));
+      liste.appendChild(div);
+    });
+    document.getElementById('p_tom_besked').style.display = antal === 0 ? 'block' : 'none';
+  }
+
+  async function savePortefolje(){
+    try { await store.set('mursten:portefolje', JSON.stringify(porteføljeListe), false); } catch(e){}
+  }
+
+  document.getElementById('u_add_portefolje_btn').addEventListener('click', async () => {
+    if (redigerendeId === null && porteføljeListe.length >= 2) {
+      const ind = document.getElementById('u_portefolje_indikator');
+      ind.textContent = '\uD83D\uDD12 Den gratis version har plads til 2 ejendomme \u2013 k\u00f8b Mursten Plus for flere (se Portef\u00f8lje-fanen)';
+      ind.style.color = 'var(--brick)';
+      ind.style.opacity = '1';
+      clearTimeout(ind._t);
+      ind._t = setTimeout(() => { ind.style.opacity = '0'; ind.style.color = ''; ind.textContent = 'Tilf\u00f8jet til portef\u00f8ljen \u2713'; }, 3500);
+      return;
+    }
+    const d = readUdlejning();
+    const restlån = Math.max(0, d.pris - d.udbetaling);
+    const realkreditlån = Math.min(d.pris*0.8, restlån);
+    const banklån = restlån - realkreditlån;
+    const harBank = banklån > 0;
+    const roundUp100 = n => Math.ceil(n/100)*100;
+    const tinglysningSkøde = 1850 + roundUp100(d.pris*0.006);
+    const tinglysningRkPant = 1825 + roundUp100(realkreditlån*0.0125);
+    const tinglysningBankPant = 1825 + roundUp100(banklån*0.0125);
+    const rkStiftelseKr = realkreditlån * (d.ho_rk_stiftelse/100);
+    const bankProvisionKr = Math.min(banklån * (d.ho_bank_stiftelse/100), 10000);
+    const bankStiftelseKr = d.ho_bank_etablering + bankProvisionKr;
+    const handelsomkTotal = tinglysningSkøde + tinglysningRkPant + (harBank ? tinglysningBankPant : 0) + rkStiftelseKr + (harBank ? bankStiftelseKr : 0) + d.ho_advokat + d.ho_diverse;
+
+    const rkEffektivRente = d.rk_rente + d.rk_bidrag;
+    const rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
+    const rkRenteÅr = realkreditlån * (rkEffektivRente/100);
+    const bankYdelseÅr = annuityPayment(banklån, d.bank_rente, d.bank_løbetid) * 12;
+    const bankRenteÅr = banklån * (d.bank_rente/100);
+    const ydelseÅrSamlet = rkYdelseÅr + bankYdelseÅr;
+    const renteÅrSamlet = rkRenteÅr + bankRenteÅr;
+
+    const lejeÅrFør = d.leje * 12;
+    const lejeÅrEfter = lejeÅrFør * (1 - d.tomgang/100);
+    const adminTotal = d.adminMode === '%' ? lejeÅrEfter * (d.adminRaw/100) : d.adminRaw;
+    const diverseTotal = d.diverse.reduce((s,p) => s + p.værdi, 0);
+    const driftsomk = d.ejendomsskat + d.forsikring + d.vedligeholdTotal + adminTotal + diverseTotal;
+    const NOI = lejeÅrEfter - driftsomk;
+    const nettoafkast = d.pris > 0 ? (NOI/d.pris*100) : 0;
+    const cashflowFørSkat = NOI - ydelseÅrSamlet;
+    const skattepligtigt = Math.max(0, NOI - renteÅrSamlet);
+    const skatBeløb = skattepligtigt * (d.skattesats/100);
+    const cashflowEfterfolgende = cashflowFørSkat - skatBeløb;
+    const cashflowAr1 = cashflowEfterfolgende - handelsomkTotal;
+    const investeret = d.udbetaling + handelsomkTotal;
+    const coc = investeret > 0 ? (cashflowEfterfolgende/investeret*100) : 0;
+
+    const navnInput = document.getElementById('u_portefolje_navn');
+    const navn = navnInput.value.trim() || ('Ejendom ' + (porteføljeListe.length + 1));
+
+    const nyPost = {
+      navn, pris: d.pris, antal: d.antal, udbetaling: d.udbetaling, handelsomkTotal,
+      cashflowEfterfolgende, cashflowAr1, nettoafkast, coc, data: d
+    };
+
+    if (redigerendeId !== null) {
+      const idx = porteføljeListe.findIndex(e => e.id === redigerendeId);
+      if (idx !== -1) porteføljeListe[idx] = Object.assign({ id: redigerendeId }, nyPost);
+      afslutRediger();
+    } else {
+      porteføljeListe.push(Object.assign({ id: Date.now() }, nyPost));
+    }
+    await savePortefolje();
+    renderPortefolje();
+    renderFormue();
+    navnInput.value = '';
+    const ind = document.getElementById('u_portefolje_indikator');
+    ind.style.opacity = '1';
+    clearTimeout(ind._t);
+    ind._t = setTimeout(() => ind.style.opacity = '0', 1500);
+  });
+
+  // ---------- del / pdf ----------
+  async function shareOrCopy(text, title, indicatorId){
+    if (navigator.share) {
+      try { await navigator.share({ title, text }); return; } catch(e){ /* brugeren fortrød eller annullerede, ingen fejl nødvendig */ }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      const ind = document.getElementById(indicatorId);
+      ind.style.opacity = '1';
+      clearTimeout(ind._t);
+      ind._t = setTimeout(() => ind.style.opacity = '0', 2000);
+    } catch(e){
+      window.prompt('Kopiér teksten herunder manuelt:', text);
+    }
+  }
+
+  function buildFormueTekst(){
+    const total = document.getElementById('f_out_total').textContent;
+    const projTotal = document.getElementById('f_out_proj_total').textContent;
+    return 'Formue-oversigt fra Mursten\n\n' +
+      'Samlet formue: ' + total + '\n' +
+      'Forventet formue om 1 år: ' + projTotal + '\n';
+  }
+
+  function buildPorteføljeTekst(){
+    const mode = document.getElementById('p_periode_toggle').dataset.mode;
+    const periodeLabel = mode === 'ar1' ? '1. år' : 'efterfølgende år';
+    let tekst = 'Portefølje-oversigt fra Mursten (' + periodeLabel + ')\n\n';
+    porteføljeListe.forEach(e => {
+      const cf = formatEntryCashflow(e, mode);
+      tekst += '- ' + e.navn + ': ' + kr(e.pris) + ' kr, cashflow ' + kr(cf) + ' kr/år, cash-on-cash ' + pct(e.coc) + '\n';
+    });
+    tekst += '\nSamlet ejendomsværdi: ' + document.getElementById('p_out_værdi').textContent + '\n';
+    tekst += 'Samlet cashflow/år: ' + document.getElementById('p_out_cashflow').textContent + '\n';
+    tekst += 'Samlet cash-on-cash: ' + document.getElementById('p_out_coc').textContent + '\n';
+    return tekst;
+  }
+
+  document.getElementById('f_share_btn').addEventListener('click', () => {
+    shareOrCopy(buildFormueTekst(), 'Min formue-oversigt', 'f_share_indikator');
+  });
+  function visLåstBesked(indicatorId){
+    const ind = document.getElementById(indicatorId);
+    const gammel = ind.textContent;
+    ind.textContent = '\uD83D\uDD12 Del af Mursten Plus \u2013 se eksemplet i Portef\u00f8lje-fanen';
+    ind.style.opacity = '1';
+    clearTimeout(ind._t);
+    ind._t = setTimeout(() => { ind.style.opacity = '0'; ind.textContent = gammel; }, 2500);
+  }
+  document.getElementById('f_pdf_btn').addEventListener('click', () => visLåstBesked('f_share_indikator'));
+  document.getElementById('p_share_btn').addEventListener('click', () => {
+    shareOrCopy(buildPorteføljeTekst(), 'Min portefølje-oversigt', 'p_share_indikator');
+  });
+  document.getElementById('p_pdf_btn').addEventListener('click', () => visLåstBesked('p_share_indikator'));
+
+  // ---------- wire up udlejning inputs ----------
+  document.querySelectorAll('#panel-udlejning input, #panel-udlejning select').forEach(el => {
+    el.addEventListener('input', () => { renderUdlejning(); saveUdlejning(); });
+    el.addEventListener('change', () => { renderUdlejning(); saveUdlejning(); });
+  });
+
+  function resolveUdlejningUdbetaling(d){
+    return d.udbetalingMode === '%' ? d.pris * d.udbetalingRaw/100 : d.udbetalingRaw;
+  }
+
+  // ---------- reset ----------
+  document.getElementById('resetAll').addEventListener('click', async () => {
+    setUdlejningFields(udlejningDefaults);
+    setVal('f_bolig_værdi', 3000000);
+    setVal('f_bolig_restgæld', 2700000);
+    setVal('f_bolig_stigning', 2);
+    setVal('f_udlejning_værdi', udlejningDefaults.pris);
+    setVal('f_udlejning_restgæld', udlejningDefaults.pris - resolveUdlejningUdbetaling(udlejningDefaults));
+    setVal('f_udlejning_stigning', 2);
+    document.getElementById('f_positioner').innerHTML = '';
+    [{type:'Aktie/ETF',navn:'Globalt aktieindeks (ETF)',værdi:150000},{type:'Kontant',navn:'Buffer',værdi:50000}]
+      .forEach(p => document.getElementById('f_positioner').appendChild(createPosRow(p)));
+    renderUdlejning(); renderFormue();
+    try {
+      await store.delete('mursten:udlejning', false);
+      await store.delete('mursten:formue', false);
+    } catch(e){}
+  });
+
+  // ---------- initial load ----------
+  async function load(){
+    let udlejning = null, formue = null, portefolje = null;
+    try { const r = await store.get('mursten:udlejning', false); if (r && r.value) udlejning = JSON.parse(r.value); } catch(e){}
+    try { const r = await store.get('mursten:formue', false); if (r && r.value) formue = JSON.parse(r.value); } catch(e){}
+    try { const r = await store.get('mursten:portefolje', false); if (r && r.value) portefolje = JSON.parse(r.value); } catch(e){}
+    porteføljeListe = Array.isArray(portefolje) ? portefolje : [];
+
+    setUdlejningFields(Object.assign({}, udlejningDefaults, udlejning || {}));
+
+    if (formue) {
+      setVal('f_bolig_værdi', formue.f_bolig_værdi);
+      setVal('f_bolig_restgæld', formue.f_bolig_restgæld);
+      setVal('f_bolig_stigning', formue.f_bolig_stigning != null ? formue.f_bolig_stigning : 2);
+      setVal('f_udlejning_værdi', formue.f_udlejning_værdi);
+      setVal('f_udlejning_restgæld', formue.f_udlejning_restgæld);
+      setVal('f_udlejning_stigning', formue.f_udlejning_stigning != null ? formue.f_udlejning_stigning : 2);
+      (formue.positioner || []).forEach(p => document.getElementById('f_positioner').appendChild(createPosRow(p)));
+    } else {
+      const ud = Object.assign({}, udlejningDefaults, udlejning || {});
+      setVal('f_bolig_værdi', 3000000);
+      setVal('f_bolig_restgæld', 2700000);
+      setVal('f_bolig_stigning', 2);
+      setVal('f_udlejning_værdi', ud.pris);
+      setVal('f_udlejning_restgæld', ud.pris - resolveUdlejningUdbetaling(ud));
+      setVal('f_udlejning_stigning', 2);
+      [{type:'Aktie/ETF',navn:'Globalt aktieindeks (ETF)',værdi:150000},{type:'Kontant',navn:'Buffer',værdi:50000}]
+        .forEach(p => document.getElementById('f_positioner').appendChild(createPosRow(p)));
+    }
+
+    renderUdlejning();
+    renderFormue();
+    renderPortefolje();
+  }
+
+  // ---------- introduktion ----------
+  const introSlides = [
+    { icon: '\u{1F9F1}', title: 'Velkommen til Mursten', text: 'Regn p\u00e5 udlejningsejendomme og din samlede formue \u2013 alt sammen \u00e9t sted, og alt regnes lokalt p\u00e5 din egen enhed.' },
+    { icon: '\u{1F3E2}', title: 'Saml dine ejendomme', text: 'Regn p\u00e5 en udlejningsejendom i Udlejnings-fanen, og gem den i din Portef\u00f8lje for at f\u00e5 et samlet overblik p\u00e5 tv\u00e6rs af flere ejendomme.' },
+    { icon: '\u{1F4CA}', title: 'Se det fulde billede', text: 'Formue-fanen samler friv\u00e6rdi, investeringer og en fremskrivning \u00e9t \u00e5r frem, s\u00e5 du kan f\u00f8lge hele din \u00f8konomi \u2013 ikke kun \u00e9n ejendom ad gangen.' }
+  ];
+  let introTrin = 0;
+
+  function renderIntro(){
+    const s = introSlides[introTrin];
+    document.getElementById('introSlide').innerHTML =
+      '<div class="intro-icon">' + s.icon + '</div>' +
+      '<h3>' + s.title + '</h3>' +
+      '<p>' + s.text + '</p>';
+    document.getElementById('introDots').innerHTML =
+      introSlides.map((_, i) => '<span' + (i === introTrin ? ' class="active"' : '') + '></span>').join('');
+    document.getElementById('introNext').textContent = introTrin === introSlides.length - 1 ? 'Kom i gang' : 'N\u00e6ste';
+  }
+  async function lukIntro(){
+    document.getElementById('introOverlay').style.display = 'none';
+    try { await store.set('mursten:intro_set', 'true', false); } catch(e){}
+  }
+  document.getElementById('introNext').addEventListener('click', () => {
+    if (introTrin < introSlides.length - 1) { introTrin++; renderIntro(); }
+    else { lukIntro(); }
+  });
+  document.getElementById('introSkip').addEventListener('click', lukIntro);
+
+  async function tjekIntro(){
+    try {
+      const r = await store.get('mursten:intro_set', false);
+      if (r && r.value === 'true') { document.getElementById('introOverlay').style.display = 'none'; return; }
+    } catch(e){}
+    renderIntro();
+  }
+  tjekIntro();
+
+  load();
+})();
+</script>
+</body>
+</html>
