@@ -28,13 +28,15 @@
     --green-soft: rgba(29,115,85,0.08);
     --shadow: 0 30px 60px -20px rgba(22,35,58,0.28);
   }
-  *{ box-sizing:border-box; }
+  *{ box-sizing:border-box; min-width:0; }
   html,body{
     margin:0; padding:0; min-height:100vh;
     background: var(--bg);
     display:flex; align-items:center; justify-content:center;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: var(--ink);
+    overflow-x:hidden;
+    width:100%;
   }
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 
@@ -578,7 +580,7 @@
         <button class="share-btn" id="f_share_btn" type="button">&#128228; Del</button>
         <button class="share-btn locked" id="f_pdf_btn" type="button">&#128274; Gem som PDF (Plus)</button>
       </div>
-      <div class="share-indicator no-print" id="f_share_indikator">Kopieret til udklipsholder &#10003;</div>
+      <div class="share-indicator no-print" id="f_share_indikator"></div>
     </section>
 
     <!-- TAB 4: PORTEFØLJE -->
@@ -606,14 +608,15 @@
         <span class="mockup-label">Eksempel &ndash; ikke funktionel</span>
         <h4>&#128274; Mursten Plus</h4>
         <p>Den gratis version viser op til 2 ejendomme i porteføljen. Et engangsk&oslash;b p&aring; 39 kr giver ubegr&aelig;nsede ejendomme, PDF-eksport og detaljeret handelsomk-beregning &ndash; og st&oslash;tter den fortsatte udvikling af appen.</p>
-        <button class="mockup-btn" type="button" disabled>Opgrader &ndash; 39 kr</button>
+        <button class="mockup-btn" id="p_upgrade_btn" type="button">Opgrader &ndash; 39 kr</button>
+        <div class="hint" id="p_upgrade_indikator" style="text-align:center; margin-top:8px; opacity:0; transition:opacity 0.4s ease;"></div>
       </div>
 
       <div class="share-row no-print">
         <button class="share-btn" id="p_share_btn" type="button">&#128228; Del</button>
         <button class="share-btn locked" id="p_pdf_btn" type="button">&#128274; Gem som PDF (Plus)</button>
       </div>
-      <div class="share-indicator no-print" id="p_share_indikator">Kopieret til udklipsholder &#10003;</div>
+      <div class="share-indicator no-print" id="p_share_indikator"></div>
     </section>
   </main>
 
@@ -1308,9 +1311,11 @@
     try {
       await navigator.clipboard.writeText(text);
       const ind = document.getElementById(indicatorId);
+      ind.textContent = 'Kopieret til udklipsholder \u2713';
+      ind.style.color = '';
       ind.style.opacity = '1';
       clearTimeout(ind._t);
-      ind._t = setTimeout(() => ind.style.opacity = '0', 2000);
+      ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 2000);
     } catch(e){
       window.prompt('Kopiér teksten herunder manuelt:', text);
     }
@@ -1343,13 +1348,19 @@
   });
   function visLåstBesked(indicatorId){
     const ind = document.getElementById(indicatorId);
-    const gammel = ind.textContent;
-    ind.textContent = '\uD83D\uDD12 Del af Mursten Plus \u2013 se eksemplet i Portef\u00f8lje-fanen';
+    ind.textContent = '\uD83D\uDD12 PDF-eksport kr\u00e6ver Mursten Plus (ikke tilg\u00e6ngelig endnu)';
     ind.style.opacity = '1';
     clearTimeout(ind._t);
-    ind._t = setTimeout(() => { ind.style.opacity = '0'; ind.textContent = gammel; }, 2500);
+    ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 2500);
   }
   document.getElementById('f_pdf_btn').addEventListener('click', () => visLåstBesked('f_share_indikator'));
+  document.getElementById('p_upgrade_btn').addEventListener('click', () => {
+    const ind = document.getElementById('p_upgrade_indikator');
+    ind.textContent = 'Dette er et eksempel p\u00e5 en fremtidig funktion \u2013 betaling er ikke tilkoblet endnu';
+    ind.style.opacity = '1';
+    clearTimeout(ind._t);
+    ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 3000);
+  });
   document.getElementById('p_share_btn').addEventListener('click', () => {
     shareOrCopy(buildPorteføljeTekst(), 'Min portefølje-oversigt', 'p_share_indikator');
   });
