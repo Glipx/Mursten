@@ -13,5 +13,28 @@
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/udlejning.png",
+      "sizes": "1200x2280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Regn cashflow og afkast på en udlejningsejendom"
+    },
+    {
+      "src": "screenshots/formue.png",
+      "sizes": "1200x2280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Saml hele din formue ét sted"
+    },
+    {
+      "src": "screenshots/portefolje.png",
+      "sizes": "1200x2280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Gem og sammenlign flere ejendomme"
+    }
   ]
 }
