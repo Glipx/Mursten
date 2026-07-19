@@ -604,10 +604,10 @@
       <div id="p_liste"></div>
       <div class="hint" id="p_tom_besked">Ingen ejendomme endnu &ndash; tilf&oslash;j en fra Udlejnings-fanen.</div>
 
-      <div class="mockup-card">
-        <span class="mockup-label">Eksempel &ndash; ikke funktionel</span>
+      <div class="mockup-card" id="p_plus_kort">
+        <span class="mockup-label">Frivilligt opgraderingsk&oslash;b</span>
         <h4>&#128274; Mursten Plus</h4>
-        <p>Den gratis version viser op til 2 ejendomme i porteføljen. Et engangsk&oslash;b p&aring; 39 kr giver ubegr&aelig;nsede ejendomme, PDF-eksport og detaljeret handelsomk-beregning &ndash; og st&oslash;tter den fortsatte udvikling af appen.</p>
+        <p id="p_plus_text">Den gratis version viser op til 2 ejendomme i porteføljen. Et engangskøb på 39 kr giver ubegrænsede ejendomme, PDF-eksport og detaljeret handelsomk-beregning &ndash; og støtter den fortsatte udvikling af appen.</p>
         <button class="mockup-btn" id="p_upgrade_btn" type="button">Opgrader &ndash; 39 kr</button>
         <div class="hint" id="p_upgrade_indikator" style="text-align:center; margin-top:8px; opacity:0; transition:opacity 0.4s ease;"></div>
       </div>
@@ -1071,6 +1071,7 @@
 
   // ================= TAB 4: PORTEFØLJE =================
   let porteføljeListe = [];
+  let premiumUnlocked = false;
   let redigerendeId = null;
 
   function startRediger(entry){
@@ -1232,13 +1233,13 @@
   }
 
   document.getElementById('u_add_portefolje_btn').addEventListener('click', async () => {
-    if (redigerendeId === null && porteføljeListe.length >= 2) {
+    if (!premiumUnlocked && redigerendeId === null && porteføljeListe.length >= 2) {
       const ind = document.getElementById('u_portefolje_indikator');
-      ind.textContent = '\uD83D\uDD12 Den gratis version har plads til 2 ejendomme \u2013 k\u00f8b Mursten Plus for flere (se Portef\u00f8lje-fanen)';
+      ind.textContent = '\uD83D\uDD12 Den gratis version har plads til 2 ejendomme \u2013 pr\u00f8v Mursten Plus i Portef\u00f8lje-fanen for flere';
       ind.style.color = 'var(--brick)';
       ind.style.opacity = '1';
       clearTimeout(ind._t);
-      ind._t = setTimeout(() => { ind.style.opacity = '0'; ind.style.color = ''; ind.textContent = 'Tilf\u00f8jet til portef\u00f8ljen \u2713'; }, 3500);
+      ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 3500);
       return;
     }
     const d = readUdlejning();
@@ -1298,6 +1299,8 @@
     renderFormue();
     navnInput.value = '';
     const ind = document.getElementById('u_portefolje_indikator');
+    ind.textContent = 'Tilf\u00f8jet til portef\u00f8ljen \u2713';
+    ind.style.color = '';
     ind.style.opacity = '1';
     clearTimeout(ind._t);
     ind._t = setTimeout(() => ind.style.opacity = '0', 1500);
@@ -1348,15 +1351,42 @@
   });
   function visLåstBesked(indicatorId){
     const ind = document.getElementById(indicatorId);
-    ind.textContent = '\uD83D\uDD12 PDF-eksport kr\u00e6ver Mursten Plus (ikke tilg\u00e6ngelig endnu)';
+    ind.textContent = '\uD83D\uDD12 PDF-eksport kr\u00e6ver Mursten Plus \u2013 pr\u00f8v det i Portef\u00f8lje-fanen';
     ind.style.opacity = '1';
     clearTimeout(ind._t);
     ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 2500);
   }
-  document.getElementById('f_pdf_btn').addEventListener('click', () => visLåstBesked('f_share_indikator'));
+
+  function opdaterPdfKnapper(){
+    ['f_pdf_btn', 'p_pdf_btn'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (premiumUnlocked) {
+        btn.classList.remove('locked');
+        btn.textContent = '\uD83D\uDCC4 Gem som PDF';
+      } else {
+        btn.classList.add('locked');
+        btn.textContent = '\uD83D\uDD12 Gem som PDF (Plus)';
+      }
+    });
+  }
+
+  async function saetPremium(unlocked){
+    premiumUnlocked = unlocked;
+    try { await store.set('mursten:premium_test', unlocked ? 'true' : 'false', false); } catch(e){}
+    opdaterPdfKnapper();
+    document.getElementById('p_plus_kort').style.display = premiumUnlocked ? 'none' : 'block';
+    renderPortefolje();
+  }
+
+  document.getElementById('f_pdf_btn').addEventListener('click', () => {
+    if (premiumUnlocked) window.print();
+    else visLåstBesked('f_share_indikator');
+  });
   document.getElementById('p_upgrade_btn').addEventListener('click', () => {
+    if (premiumUnlocked) return;
+    saetPremium(true);
     const ind = document.getElementById('p_upgrade_indikator');
-    ind.textContent = 'Dette er et eksempel p\u00e5 en fremtidig funktion \u2013 betaling er ikke tilkoblet endnu';
+    ind.textContent = '\u2713 Mursten Plus er aktiveret \u2013 tak for dit k\u00f8b!';
     ind.style.opacity = '1';
     clearTimeout(ind._t);
     ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 3000);
@@ -1364,7 +1394,10 @@
   document.getElementById('p_share_btn').addEventListener('click', () => {
     shareOrCopy(buildPorteføljeTekst(), 'Min portefølje-oversigt', 'p_share_indikator');
   });
-  document.getElementById('p_pdf_btn').addEventListener('click', () => visLåstBesked('p_share_indikator'));
+  document.getElementById('p_pdf_btn').addEventListener('click', () => {
+    if (premiumUnlocked) window.print();
+    else visLåstBesked('p_share_indikator');
+  });
 
   // ---------- wire up udlejning inputs ----------
   document.querySelectorAll('#panel-udlejning input, #panel-udlejning select').forEach(el => {
@@ -1389,9 +1422,11 @@
     [{type:'Aktie/ETF',navn:'Globalt aktieindeks (ETF)',værdi:150000},{type:'Kontant',navn:'Buffer',værdi:50000}]
       .forEach(p => document.getElementById('f_positioner').appendChild(createPosRow(p)));
     renderUdlejning(); renderFormue();
+    await saetPremium(false);
     try {
       await store.delete('mursten:udlejning', false);
       await store.delete('mursten:formue', false);
+      await store.delete('mursten:premium_test', false);
     } catch(e){}
   });
 
@@ -1402,6 +1437,13 @@
     try { const r = await store.get('mursten:formue', false); if (r && r.value) formue = JSON.parse(r.value); } catch(e){}
     try { const r = await store.get('mursten:portefolje', false); if (r && r.value) portefolje = JSON.parse(r.value); } catch(e){}
     porteføljeListe = Array.isArray(portefolje) ? portefolje : [];
+    try {
+      const r = await store.get('mursten:premium_test', false);
+      premiumUnlocked = !!(r && r.value === 'true');
+    } catch(e){ premiumUnlocked = false; }
+    opdaterPdfKnapper();
+    document.getElementById('p_upgrade_btn').textContent = premiumUnlocked ? 'Du har Mursten Plus \u2713' : 'Opgrader \u2013 39 kr';
+    document.getElementById('p_plus_kort').style.display = premiumUnlocked ? 'none' : 'block';
 
     setUdlejningFields(Object.assign({}, udlejningDefaults, udlejning || {}));
 
