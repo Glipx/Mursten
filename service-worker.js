@@ -25,14 +25,19 @@ self.addEventListener('activate', (event) => {
 
 // Netværk først: hent altid den friskeste version, når der er forbindelse.
 // Kun hvis netværket fejler (fx offline), falder den tilbage til den gemte udgave.
+async function håndterRequest(request){
+  try {
+    const networkResponse = await fetch(request);
+    const cache = await caches.open(CACHE_NAME);
+    cache.put(request, networkResponse.clone());
+    return networkResponse;
+  } catch (err) {
+    const cachedResponse = await caches.match(request);
+    if (cachedResponse) return cachedResponse;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        return response;
-      })
-      .catch(() => caches.match(event.request))
-  );
+  event.respondWith(håndterRequest(event.request));
 });
