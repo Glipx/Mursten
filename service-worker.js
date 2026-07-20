@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mursten-cache-v1';
+const CACHE_NAME = 'mursten-cache-v2';
 const URLS_TO_CACHE = [
   './',
   './index.html',
@@ -23,10 +23,16 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Netværk først: hent altid den friskeste version, når der er forbindelse.
+// Kun hvis netværket fejler (fx offline), falder den tilbage til den gemte udgave.
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).catch(() => cached);
-    })
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
