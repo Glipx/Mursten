@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Mursten – Udlejnings- &amp; formueoverblik</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2B5C8A">
@@ -57,6 +57,10 @@
       margin:0; max-width:100%; width:100%;
       height:100vh; height:100dvh;
       border-radius:0; box-shadow:none;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
   }
 
@@ -140,6 +144,14 @@
     background:none; border:none; cursor:pointer; font-family:inherit;
   }
   .reset-all:hover{ color:#fff; }
+  .reset-tab{
+    display:block; margin-top:18px;
+    font-size:11.5px; color:var(--ink-faint);
+    text-decoration:underline; text-underline-offset:2px;
+    background:none; border:none; cursor:pointer; font-family:inherit;
+    padding:4px 0;
+  }
+  .reset-tab:hover{ color:var(--brick); }
 
   .label{
     text-transform:uppercase;
@@ -388,12 +400,11 @@
   <header>
     <h1>Mursten</h1>
     <p>Udlejnings- &amp; formueoverblik</p>
-    <button class="reset-all" id="resetAll" type="button">Nulstil alt</button>
   </header>
 
   <main>
     <!-- TAB 2: UDLEJNING -->
-    <section class="panel active" id="panel-udlejning">
+    <section class="panel" id="panel-udlejning">
       <div class="label">Ejendommen</div>
       <div class="field"><label class="f-label">K&oslash;bspris (kr)</label><input type="text" id="u_pris" placeholder="1.500.000"></div>
       <div class="field-row">
@@ -402,7 +413,13 @@
       </div>
 
       <div class="label">Finansiering</div>
-      <div class="field">
+      <div class="unit-toggle" id="u_finansiering_toggle" style="width:100%;">
+        <button type="button" class="unit-btn active" data-mode="realkredit" style="flex:1;">Realkredit</button>
+        <button type="button" class="unit-btn" data-mode="kontant" style="flex:1;">Kontant</button>
+        <button type="button" class="unit-btn" data-mode="andet" style="flex:1;">Andet</button>
+      </div>
+
+      <div class="field" id="u_udbetaling_wrap">
         <label class="f-label">Udbetaling/egenkapital</label>
         <div class="input-with-toggle">
           <input type="text" id="u_udbetaling" placeholder="5">
@@ -413,21 +430,33 @@
         </div>
         <div class="hint" id="u_hint_udbetaling"></div>
       </div>
-      <div class="hint">Realkreditl&aring;net regnes automatisk som det mindste af 80% af k&oslash;bsprisen og det resterende finansieringsbehov efter udbetaling &ndash; bankl&aring;net d&aelig;kker altid resten.</div>
+      <div class="hint" id="u_hint_realkredit_forklaring">Realkreditl&aring;net regnes automatisk som det mindste af 80% af k&oslash;bsprisen og det resterende finansieringsbehov efter udbetaling &ndash; bankl&aring;net d&aelig;kker altid resten.</div>
 
-      <div class="field-row">
-        <div class="field"><label class="f-label">Realkredit &ndash; rente (%)</label><input type="text" id="u_rk_rente" placeholder="4"></div>
-        <div class="field"><label class="f-label">Realkredit &ndash; bidrag (%)</label><input type="text" id="u_rk_bidrag" placeholder="1"></div>
+      <div id="u_realkredit_felter">
+        <div class="field-row">
+          <div class="field"><label class="f-label">Realkredit &ndash; rente (%)</label><input type="text" id="u_rk_rente" placeholder="4"></div>
+          <div class="field"><label class="f-label">Realkredit &ndash; bidrag (%)</label><input type="text" id="u_rk_bidrag" placeholder="1"></div>
+        </div>
+        <div class="field"><label class="f-label">Realkredit &ndash; l&oslash;betid (&aring;r)</label><input type="text" id="u_rk_løbetid" placeholder="30"></div>
+        <div class="field-row" id="u_bank_terms_wrap">
+          <div class="field"><label class="f-label">Bankl&aring;n &ndash; rente (%)</label><input type="text" id="u_bank_rente" placeholder="7"></div>
+          <div class="field"><label class="f-label">Bankl&aring;n &ndash; l&oslash;betid (&aring;r)</label><input type="text" id="u_bank_løbetid" placeholder="15"></div>
+        </div>
       </div>
-      <div class="field"><label class="f-label">Realkredit &ndash; l&oslash;betid (&aring;r)</label><input type="text" id="u_rk_løbetid" placeholder="30"></div>
-      <div class="field-row" id="u_bank_terms_wrap">
-        <div class="field"><label class="f-label">Bankl&aring;n &ndash; rente (%)</label><input type="text" id="u_bank_rente" placeholder="7"></div>
-        <div class="field"><label class="f-label">Bankl&aring;n &ndash; l&oslash;betid (&aring;r)</label><input type="text" id="u_bank_løbetid" placeholder="15"></div>
+
+      <div id="u_andet_felter" style="display:none;">
+        <div class="field-row">
+          <div class="field"><label class="f-label">L&aring;n &ndash; rente (%)</label><input type="text" id="u_andet_rente" placeholder="6"></div>
+          <div class="field"><label class="f-label">L&aring;n &ndash; l&oslash;betid (&aring;r)</label><input type="text" id="u_andet_løbetid" placeholder="20"></div>
+        </div>
+        <div class="hint">Til fx privatl&aring;n eller s&aelig;lgerfinansiering &ndash; regnes som &eacute;t samlet l&aring;n uden realkredit-/bankopdeling.</div>
       </div>
-      <div class="card">
-        <div class="card-row"><span>Realkreditl&aring;n</span><span class="num" id="u_out_rk_beløb"></span></div>
-        <div class="card-row"><span>Bankl&aring;n (rest)</span><span class="num" id="u_out_bank_beløb"></span></div>
+
+      <div class="card" id="u_laan_kort">
+        <div class="card-row" id="u_rk_row"><span>Realkreditl&aring;n</span><span class="num" id="u_out_rk_beløb"></span></div>
+        <div class="card-row" id="u_bank_row"><span>Bankl&aring;n (rest)</span><span class="num" id="u_out_bank_beløb"></span></div>
       </div>
+      <div class="hint" id="u_kontant_besked" style="display:none;">Ejendommen k&oslash;bes kontant &ndash; intet l&aring;n, ingen renteudgifter eller ydelse.</div>
 
       <div class="label">Leje</div>
       <div class="field-row">
@@ -528,6 +557,12 @@
       </div>
       <div class="note">Renteandelen (inkl. realkreditbidrag, som en forenkling) antages fradragsberettiget &ndash; afdrag er det ikke. Bygger p&aring; f&oslash;rste &aring;rs rente. Skattetallet er en grov tommelfingerregel, ikke en skatteberegning &ndash; tal med en revisor om din konkrete situation.</div>
 
+      <div class="label">Stress-test af cashflow</div>
+      <div class="card">
+        <div id="u_stress_rows"></div>
+      </div>
+      <div class="hint">Viser cashflowet, hvis noget g&aring;r skidt &ndash; dine egne indtastede tal &aelig;ndres ikke.</div>
+
       <div class="label">Gem denne ejendom</div>
       <div class="field"><label class="f-label">Navn/adresse</label><input type="text" id="u_portefolje_navn" placeholder="fx Blomstervej 12"></div>
       <div style="display:flex; gap:8px;">
@@ -535,6 +570,8 @@
         <button class="add-pos" id="u_annuller_rediger_btn" type="button" style="flex:0 0 auto; display:none;">Annull&eacute;r</button>
       </div>
       <div class="hint" id="u_portefolje_indikator" style="opacity:0; transition:opacity 0.4s ease;">Tilf&oslash;jet til portef&oslash;ljen &#10003;</div>
+
+      <button class="reset-tab" id="resetUdlejning" type="button">Nulstil udlejning</button>
     </section>
 
     <!-- TAB 3: FORMUE -->
@@ -544,22 +581,22 @@
         <div class="field"><label class="f-label">V&aelig;rdi nu (kr)</label><input type="text" id="f_bolig_værdi" placeholder="3.000.000"></div>
         <div class="field"><label class="f-label">Restg&aelig;ld nu (kr)</label><input type="text" id="f_bolig_restgæld" placeholder="2.700.000"></div>
       </div>
+      <div class="field"><label class="f-label">Forventet v&aelig;rdistigning (%/&aring;r)</label><input type="text" id="f_bolig_stigning" placeholder="2"></div>
       <div class="field-row">
-        <div class="field"><label class="f-label">Forventet v&aelig;rdistigning (%/&aring;r)</label><input type="text" id="f_bolig_stigning" placeholder="2"></div>
         <div class="field"><label class="f-label">Rente (%)</label><input type="text" id="f_bolig_rente" placeholder="4"></div>
+        <div class="field"><label class="f-label">Restl&oslash;betid (&aring;r)</label><input type="text" id="f_bolig_løbetid" placeholder="28"></div>
       </div>
-      <div class="field"><label class="f-label">Restl&oslash;betid (&aring;r)</label><input type="text" id="f_bolig_løbetid" placeholder="28"></div>
 
       <div class="label">Friv&aelig;rdi i udlejningsejendom</div>
       <div class="field-row">
         <div class="field"><label class="f-label">V&aelig;rdi nu (kr)</label><input type="text" id="f_udlejning_værdi" placeholder="1.500.000"></div>
         <div class="field"><label class="f-label">Restg&aelig;ld nu (kr)</label><input type="text" id="f_udlejning_restgæld" placeholder="1.425.000"></div>
       </div>
+      <div class="field"><label class="f-label">Forventet v&aelig;rdistigning (%/&aring;r)</label><input type="text" id="f_udlejning_stigning" placeholder="2"></div>
       <div class="field-row">
-        <div class="field"><label class="f-label">Forventet v&aelig;rdistigning (%/&aring;r)</label><input type="text" id="f_udlejning_stigning" placeholder="2"></div>
         <div class="field"><label class="f-label">Rente (%)</label><input type="text" id="f_udlejning_rente" placeholder="4"></div>
+        <div class="field"><label class="f-label">Restl&oslash;betid (&aring;r)</label><input type="text" id="f_udlejning_løbetid" placeholder="28"></div>
       </div>
-      <div class="field"><label class="f-label">Restl&oslash;betid (&aring;r)</label><input type="text" id="f_udlejning_løbetid" placeholder="28"></div>
       <div class="hint">Rente/restl&oslash;betid herover bruges kun som reserve, hvis du ikke har nogen ejendomme gemt i Portef&oslash;lje-fanen. Har du gemte ejendomme, beregnes afdraget automatisk ud fra hver af dem i stedet.</div>
 
       <div class="label">Andre investeringer</div>
@@ -569,6 +606,15 @@
       <div class="card">
         <div class="card-row total"><span>Samlet formue</span><span class="num" id="f_out_total"></span></div>
       </div>
+
+      <div class="label">&#127958;&#65039; &Oslash;konomisk frihed</div>
+      <div class="field"><label class="f-label">M&aring;nedlige private udgifter (kr.)</label><input type="text" id="f_udgifter" placeholder="25.000"></div>
+      <div class="card">
+        <div class="card-row"><span>Passiv indkomst/md</span><span class="num" id="f_out_frihed_indkomst"></span></div>
+        <div class="card-row total"><span>D&aelig;kningsgrad</span><span class="num" id="f_out_frihed_pct"></span></div>
+        <div class="card-row"><span id="f_out_frihed_mangler_label">Du mangler/md</span><span class="num" id="f_out_frihed_mangler"></span></div>
+      </div>
+      <div class="hint">Passiv indkomst er cashflowet fra dine udlejningsejendomme (efterf&oslash;lgende &aring;r, hentet fra Portef&oslash;lje-fanen), delt over 12 m&aring;neder. V&aelig;rdistigning, afdrag og afkast fra investeringer t&aelig;ller ikke med, da det ikke er penge, du kan bruge til at betale regninger med lige nu.</div>
 
       <div class="label">Fordeling</div>
       <div id="f_allocation"></div>
@@ -589,10 +635,12 @@
         <button class="share-btn locked" id="f_pdf_btn" type="button">&#128274; Print/PDF (Plus)</button>
       </div>
       <div class="share-indicator no-print" id="f_share_indikator"></div>
+
+      <button class="reset-tab" id="resetFormue" type="button">Nulstil formue</button>
     </section>
 
     <!-- TAB 4: PORTEFØLJE -->
-    <section class="panel" id="panel-portefolje">
+    <section class="panel active" id="panel-portefolje">
       <div class="label">Vis tal for</div>
       <div class="unit-toggle" id="p_periode_toggle" style="width:100%;">
         <button type="button" class="unit-btn" data-mode="ar1" style="flex:1;">1. &aring;r</button>
@@ -629,9 +677,9 @@
   </main>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="udlejning" type="button"><span class="icon">&#127970;</span><span class="txt">Udlejning</span></button>
+    <button class="tab-btn" data-tab="udlejning" type="button"><span class="icon">&#127970;</span><span class="txt">Udlejning</span></button>
     <button class="tab-btn" data-tab="formue" type="button"><span class="icon">&#128202;</span><span class="txt">Formue</span></button>
-    <button class="tab-btn" data-tab="portefolje" type="button"><span class="icon">&#128193;</span><span class="txt">Portef&oslash;lje</span></button>
+    <button class="tab-btn active" data-tab="portefolje" type="button"><span class="icon">&#128193;</span><span class="txt">Portef&oslash;lje</span></button>
   </nav>
 </div>
 
@@ -708,6 +756,69 @@
     return principal * r / (1 - Math.pow(1+r, -n));
   }
 
+  function beregnCashflow(d, periodeMode){
+    const restlån = Math.max(0, d.pris - d.udbetaling);
+    let realkreditlån, banklån;
+    if (d.finansieringstype === 'kontant') { realkreditlån = 0; banklån = 0; }
+    else if (d.finansieringstype === 'andet') { realkreditlån = restlån; banklån = 0; }
+    else { realkreditlån = Math.min(d.pris*0.8, restlån); banklån = restlån - realkreditlån; }
+
+    let rkEffektivRente, rkYdelseÅr;
+    if (d.finansieringstype === 'andet') {
+      rkEffektivRente = d.andet_rente;
+      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.andet_løbetid) * 12;
+    } else {
+      rkEffektivRente = d.rk_rente + d.rk_bidrag;
+      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
+    }
+    const rkRenteÅr = realkreditlån * (rkEffektivRente/100);
+    const bankYdelseÅr = annuityPayment(banklån, d.bank_rente, d.bank_løbetid) * 12;
+    const bankRenteÅr = banklån * (d.bank_rente/100);
+    const ydelseÅrSamlet = rkYdelseÅr + bankYdelseÅr;
+    const renteÅrSamlet = rkRenteÅr + bankRenteÅr;
+
+    const lejeÅrFør = d.leje * 12;
+    const lejeÅrEfter = lejeÅrFør * (1 - d.tomgang/100);
+    const adminTotal = d.adminMode === '%' ? lejeÅrEfter * (d.adminRaw/100) : d.adminRaw;
+    const diverseTotal = d.diverse.reduce((sum,p) => sum + p.værdi, 0);
+    const driftsomk = d.ejendomsskat + d.forsikring + d.vedligeholdTotal + adminTotal + diverseTotal;
+    const NOI = lejeÅrEfter - driftsomk;
+    const cashflowFørSkat = NOI - ydelseÅrSamlet;
+
+    const skattepligtigt = Math.max(0, NOI - renteÅrSamlet);
+    const skatBeløb = skattepligtigt * (d.skattesats/100);
+    const cashflowEfterfolgende = cashflowFørSkat - skatBeløb;
+
+    if (periodeMode !== 'ar1') return cashflowEfterfolgende;
+
+    const harBank = banklån > 0;
+    const roundUp100 = n => Math.ceil(n/100)*100;
+    const tinglysningSkøde = 1850 + roundUp100(d.pris*0.006);
+    const tinglysningRkPant = 1825 + roundUp100(realkreditlån*0.0125);
+    const tinglysningBankPant = 1825 + roundUp100(banklån*0.0125);
+    const rkStiftelseKr = realkreditlån * (d.ho_rk_stiftelse/100);
+    const bankProvisionKr = Math.min(banklån * (d.ho_bank_stiftelse/100), 10000);
+    const bankStiftelseKr = d.ho_bank_etablering + bankProvisionKr;
+    const handelsomkTotal = tinglysningSkøde + tinglysningRkPant + (harBank ? tinglysningBankPant : 0) + rkStiftelseKr + (harBank ? bankStiftelseKr : 0) + d.ho_advokat + d.ho_diverse;
+    return cashflowEfterfolgende - handelsomkTotal;
+  }
+
+  function visStressTest(){
+    const d = readUdlejning();
+    const periodeMode = document.getElementById('u_periode_toggle').dataset.mode;
+    const scenarier = [
+      { navn: 'Som indtastet', override: {} },
+      { navn: 'Rente +2%-point', override: { rk_rente: d.rk_rente+2, bank_rente: d.bank_rente+2, andet_rente: d.andet_rente+2 } },
+      { navn: 'Leje -10%', override: { leje: d.leje*0.9 } },
+      { navn: 'Tomgang +10%-point', override: { tomgang: d.tomgang+10 } },
+      { navn: 'Alt det d\u00e5rlige samtidig', override: { rk_rente: d.rk_rente+2, bank_rente: d.bank_rente+2, andet_rente: d.andet_rente+2, leje: d.leje*0.9, tomgang: d.tomgang+10 } }
+    ];
+    document.getElementById('u_stress_rows').innerHTML = scenarier.map(s => {
+      const cf = beregnCashflow(Object.assign({}, d, s.override), periodeMode);
+      return '<div class="card-row"><span>' + s.navn + '</span><span class="num ' + (cf >= 0 ? 'positive' : 'negative') + '">' + kr(cf) + '</span></div>';
+    }).join('');
+  }
+
   // ---------- tabs ----------
   const tabButtons = document.querySelectorAll('.tab-btn');
   tabButtons.forEach(btn => {
@@ -721,6 +832,7 @@
 
   // ================= TAB 2: UDLEJNING =================
   const udlejningDefaults = {
+    finansieringstype:'realkredit',
     udbetalingMode:'%',
     vedligeholdMode:'m2',
     adminMode:'%',
@@ -811,6 +923,7 @@
     setValBlank('u_pris', d.pris);
     setValBlank('u_areal', d.areal);
     setValBlank('u_antal', d.antal);
+    setToggleMode('u_finansiering_toggle', d.finansieringstype);
     setValBlank('u_udbetaling', d.udbetalingRaw);
     setToggleMode('u_udbetaling_toggle', d.udbetalingMode);
     setValBlank('u_rk_rente', d.rk_rente);
@@ -818,6 +931,8 @@
     setValBlank('u_rk_løbetid', d.rk_løbetid);
     setValBlank('u_bank_rente', d.bank_rente);
     setValBlank('u_bank_løbetid', d.bank_løbetid);
+    setValBlank('u_andet_rente', d.andet_rente);
+    setValBlank('u_andet_løbetid', d.andet_løbetid);
     setValBlank('u_leje', d.leje);
     setValBlank('u_tomgang', d.tomgang);
     setValBlank('u_ejendomsskat', d.ejendomsskat);
@@ -837,6 +952,17 @@
     setToggleMode('u_ejerform_toggle', d.ejerform);
     document.getElementById('u_diverse_list').innerHTML = '';
     (d.diverse || []).forEach(p => document.getElementById('u_diverse_list').appendChild(createDiverseRow(p)));
+    opdaterFinansieringVisning(d.finansieringstype);
+  }
+
+  function opdaterFinansieringVisning(type){
+    document.getElementById('u_udbetaling_wrap').style.display = type === 'kontant' ? 'none' : 'block';
+    document.getElementById('u_hint_realkredit_forklaring').style.display = type === 'realkredit' ? 'block' : 'none';
+    document.getElementById('u_realkredit_felter').style.display = type === 'realkredit' ? 'block' : 'none';
+    document.getElementById('u_andet_felter').style.display = type === 'andet' ? 'block' : 'none';
+    document.getElementById('u_laan_kort').style.display = type === 'kontant' ? 'none' : 'block';
+    document.getElementById('u_kontant_besked').style.display = type === 'kontant' ? 'block' : 'none';
+    document.getElementById('u_bank_row').style.display = type === 'andet' ? 'none' : 'flex';
   }
 
   document.getElementById('u_ejerform_toggle').querySelectorAll('.unit-btn').forEach(btn => {
@@ -847,9 +973,18 @@
     });
   });
 
+  document.getElementById('u_finansiering_toggle').querySelectorAll('.unit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      opdaterFinansieringVisning(btn.dataset.mode);
+      renderUdlejning();
+      saveUdlejning();
+    });
+  });
+
 
 
   function readUdlejning(){
+    const finansieringstype = document.getElementById('u_finansiering_toggle').dataset.mode;
     const udbetalingMode = document.getElementById('u_udbetaling_toggle').dataset.mode;
     const vedligeholdMode = document.getElementById('u_vedligehold_toggle').dataset.mode;
     const adminMode = document.getElementById('u_admin_toggle').dataset.mode;
@@ -861,14 +996,16 @@
     const vedligeholdRaw = getVal('u_vedligehold');
     const adminRaw = getVal('u_admin');
 
-    const udbetaling = udbetalingMode === '%' ? pris * udbetalingRaw/100 : udbetalingRaw;
+    const udbetaling = finansieringstype === 'kontant' ? pris : (udbetalingMode === '%' ? pris * udbetalingRaw/100 : udbetalingRaw);
     const vedligeholdTotal = vedligeholdMode === 'm2' ? vedligeholdRaw * areal : vedligeholdRaw;
 
     return {
       pris, areal, antal: getVal('u_antal') || 1,
+      finansieringstype,
       udbetalingRaw, udbetalingMode, udbetaling,
       rk_rente: getVal('u_rk_rente'), rk_bidrag: getVal('u_rk_bidrag'), rk_løbetid: getVal('u_rk_løbetid'),
       bank_rente: getVal('u_bank_rente'), bank_løbetid: getVal('u_bank_løbetid'),
+      andet_rente: getVal('u_andet_rente'), andet_løbetid: getVal('u_andet_løbetid'),
       leje, tomgang: getVal('u_tomgang'),
       ejendomsskat: getVal('u_ejendomsskat'), forsikring: getVal('u_forsikring'),
       vedligeholdRaw, vedligeholdMode, vedligeholdTotal,
@@ -891,9 +1028,17 @@
       : 'Tommelfingerregel: ca. ' + kr(d.pris*0.01) + '/år';
 
     const restlån = Math.max(0, d.pris - d.udbetaling);
-    const maksRealkredit = d.pris * 0.8;
-    const realkreditlån = Math.min(maksRealkredit, restlån);
-    const banklån = restlån - realkreditlån;
+    let realkreditlån, banklån;
+    if (d.finansieringstype === 'kontant') {
+      realkreditlån = 0; banklån = 0;
+    } else if (d.finansieringstype === 'andet') {
+      realkreditlån = restlån; banklån = 0;
+    } else {
+      const maksRealkredit = d.pris * 0.8;
+      realkreditlån = Math.min(maksRealkredit, restlån);
+      banklån = restlån - realkreditlån;
+    }
+    document.getElementById('u_rk_row').querySelector('span:first-child').textContent = d.finansieringstype === 'andet' ? 'Lån' : 'Realkreditlån';
     document.getElementById('u_out_rk_beløb').textContent = kr(realkreditlån) + (d.pris > 0 ? ' (' + pct(realkreditlån/d.pris*100) + ')' : '');
     document.getElementById('u_out_bank_beløb').textContent = kr(banklån) + (d.pris > 0 ? ' (' + pct(banklån/d.pris*100) + ')' : '');
 
@@ -916,9 +1061,15 @@
     document.getElementById('u_hint_ho_rk_stiftelse').textContent = 'Svarer til ' + kr(rkStiftelseKr) + ' \u2013 typisk 0,15-0,25% i kurtage/kursskæring';
     document.getElementById('u_hint_ho_bank_stiftelse').textContent = 'Svarer til ' + kr(bankProvisionKr) + ' (f\u00f8r loft: ' + kr(banklån*(d.ho_bank_stiftelse/100)) + ') + ' + kr(d.ho_bank_etablering) + ' i etableringsgebyr = ' + kr(bankStiftelseKr) + ' i alt';
 
-    const rkEffektivRente = d.rk_rente + d.rk_bidrag;
-    const rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
-    const rkRenteÅr = realkreditlån * (rkEffektivRente/100);
+    let rkEffektivRente, rkYdelseÅr, rkRenteÅr;
+    if (d.finansieringstype === 'andet') {
+      rkEffektivRente = d.andet_rente;
+      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.andet_løbetid) * 12;
+    } else {
+      rkEffektivRente = d.rk_rente + d.rk_bidrag;
+      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
+    }
+    rkRenteÅr = realkreditlån * (rkEffektivRente/100);
     const bankYdelseÅr = annuityPayment(banklån, d.bank_rente, d.bank_løbetid) * 12;
     const bankRenteÅr = banklån * (d.bank_rente/100);
     const ydelseÅrSamlet = rkYdelseÅr + bankYdelseÅr;
@@ -958,6 +1109,7 @@
     cfe.textContent = kr(cashflowVist);
     cfe.className = 'num ' + (cashflowVist >= 0 ? 'positive' : 'negative');
     document.getElementById('u_out_coc').textContent = pct(coc);
+    visStressTest();
   }
   function saveUdlejning(){
     const d = readUdlejning();
@@ -1058,10 +1210,23 @@
       udlejningAfdrag = porteføljeMedData.reduce((sum, entry) => {
         const pd = entry.data;
         const restlån = Math.max(0, pd.pris - pd.udbetaling);
-        const realkreditlån = Math.min(pd.pris*0.8, restlån);
-        const banklån = restlån - realkreditlån;
-        const rkEff = pd.rk_rente + pd.rk_bidrag;
-        const rkYdelseÅr = annuityPayment(realkreditlån, rkEff, pd.rk_løbetid) * 12;
+        let realkreditlån, banklån;
+        if (pd.finansieringstype === 'kontant') {
+          realkreditlån = 0; banklån = 0;
+        } else if (pd.finansieringstype === 'andet') {
+          realkreditlån = restlån; banklån = 0;
+        } else {
+          realkreditlån = Math.min(pd.pris*0.8, restlån);
+          banklån = restlån - realkreditlån;
+        }
+        let rkEff, rkYdelseÅr;
+        if (pd.finansieringstype === 'andet') {
+          rkEff = pd.andet_rente;
+          rkYdelseÅr = annuityPayment(realkreditlån, rkEff, pd.andet_løbetid) * 12;
+        } else {
+          rkEff = pd.rk_rente + pd.rk_bidrag;
+          rkYdelseÅr = annuityPayment(realkreditlån, rkEff, pd.rk_løbetid) * 12;
+        }
         const rkAfdrag = Math.max(0, rkYdelseÅr - realkreditlån*(rkEff/100));
         const bankYdelseÅr = annuityPayment(banklån, pd.bank_rente, pd.bank_løbetid) * 12;
         const bankAfdrag = Math.max(0, bankYdelseÅr - banklån*(pd.bank_rente/100));
@@ -1093,6 +1258,26 @@
       .map(type => '<div class="card-row"><span>+ Afkast, ' + typeLabels[type] + '</span><span class="num">' + kr(projInvesteringerPrType[type]) + '</span></div>')
       .join('');
     document.getElementById('f_out_proj_total').textContent = kr(projTotal);
+
+    const udgifterMd = getVal('f_udgifter');
+    const passivIndkomstMd = projCashflow / 12;
+    const dækningsgrad = udgifterMd > 0 ? (passivIndkomstMd/udgifterMd*100) : 0;
+    const manglerMd = Math.max(0, udgifterMd - passivIndkomstMd);
+    document.getElementById('f_out_frihed_indkomst').textContent = kr(passivIndkomstMd);
+    const frihedPct = document.getElementById('f_out_frihed_pct');
+    frihedPct.textContent = pct(Math.max(0, dækningsgrad));
+    frihedPct.className = 'num ' + (dækningsgrad >= 100 ? 'positive' : '');
+    const manglerLabel = document.getElementById('f_out_frihed_mangler_label');
+    const manglerVal = document.getElementById('f_out_frihed_mangler');
+    if (udgifterMd > 0 && dækningsgrad >= 100) {
+      manglerLabel.textContent = 'Fuldt d\u00e6kket';
+      manglerVal.textContent = '\u2713';
+      manglerVal.className = 'num positive';
+    } else {
+      manglerLabel.textContent = 'Du mangler/md';
+      manglerVal.textContent = kr(manglerMd);
+      manglerVal.className = 'num';
+    }
   }
 
   function saveFormue(){
@@ -1103,6 +1288,7 @@
       f_udlejning_værdi: getVal('f_udlejning_værdi'), f_udlejning_restgæld: getVal('f_udlejning_restgæld'),
       f_udlejning_stigning: getVal('f_udlejning_stigning'),
       f_udlejning_rente: getVal('f_udlejning_rente'), f_udlejning_løbetid: getVal('f_udlejning_løbetid'),
+      f_udgifter: getVal('f_udgifter'),
       positioner: readPositioner()
     };
     try { store.set('mursten:formue', JSON.stringify(data), false); } catch(e){}
@@ -1114,7 +1300,7 @@
     saveFormue();
   });
 
-  ['f_bolig_værdi','f_bolig_restgæld','f_bolig_stigning','f_bolig_rente','f_bolig_løbetid','f_udlejning_værdi','f_udlejning_restgæld','f_udlejning_stigning','f_udlejning_rente','f_udlejning_løbetid'].forEach(id => {
+  ['f_bolig_værdi','f_bolig_restgæld','f_bolig_stigning','f_bolig_rente','f_bolig_løbetid','f_udlejning_værdi','f_udlejning_restgæld','f_udlejning_stigning','f_udlejning_rente','f_udlejning_løbetid','f_udgifter'].forEach(id => {
     tilladKunTal(document.getElementById(id));
     document.getElementById(id).addEventListener('input', () => { renderFormue(); saveFormue(); });
   });
@@ -1294,8 +1480,15 @@
     }
     const d = readUdlejning();
     const restlån = Math.max(0, d.pris - d.udbetaling);
-    const realkreditlån = Math.min(d.pris*0.8, restlån);
-    const banklån = restlån - realkreditlån;
+    let realkreditlån, banklån;
+    if (d.finansieringstype === 'kontant') {
+      realkreditlån = 0; banklån = 0;
+    } else if (d.finansieringstype === 'andet') {
+      realkreditlån = restlån; banklån = 0;
+    } else {
+      realkreditlån = Math.min(d.pris*0.8, restlån);
+      banklån = restlån - realkreditlån;
+    }
     const harBank = banklån > 0;
     const roundUp100 = n => Math.ceil(n/100)*100;
     const tinglysningSkøde = 1850 + roundUp100(d.pris*0.006);
@@ -1306,8 +1499,14 @@
     const bankStiftelseKr = d.ho_bank_etablering + bankProvisionKr;
     const handelsomkTotal = tinglysningSkøde + tinglysningRkPant + (harBank ? tinglysningBankPant : 0) + rkStiftelseKr + (harBank ? bankStiftelseKr : 0) + d.ho_advokat + d.ho_diverse;
 
-    const rkEffektivRente = d.rk_rente + d.rk_bidrag;
-    const rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
+    let rkEffektivRente, rkYdelseÅr;
+    if (d.finansieringstype === 'andet') {
+      rkEffektivRente = d.andet_rente;
+      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.andet_løbetid) * 12;
+    } else {
+      rkEffektivRente = d.rk_rente + d.rk_bidrag;
+      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
+    }
     const rkRenteÅr = realkreditlån * (rkEffektivRente/100);
     const bankYdelseÅr = annuityPayment(banklån, d.bank_rente, d.bank_løbetid) * 12;
     const bankRenteÅr = banklån * (d.bank_rente/100);
@@ -1482,8 +1681,17 @@
   });
 
   // ---------- reset ----------
-  document.getElementById('resetAll').addEventListener('click', async () => {
+  document.getElementById('resetUdlejning').addEventListener('click', async () => {
     setUdlejningFields(udlejningDefaults);
+    renderUdlejning();
+    await saetPremium(false);
+    try {
+      await store.delete('mursten:udlejning', false);
+      await store.delete('mursten:premium_test', false);
+    } catch(e){}
+  });
+
+  document.getElementById('resetFormue').addEventListener('click', async () => {
     setValBlank('f_bolig_værdi');
     setValBlank('f_bolig_restgæld');
     setValBlank('f_bolig_stigning');
@@ -1494,14 +1702,10 @@
     setValBlank('f_udlejning_stigning');
     setValBlank('f_udlejning_rente');
     setValBlank('f_udlejning_løbetid');
+    setValBlank('f_udgifter');
     document.getElementById('f_positioner').innerHTML = '';
-    renderUdlejning(); renderFormue();
-    await saetPremium(false);
-    try {
-      await store.delete('mursten:udlejning', false);
-      await store.delete('mursten:formue', false);
-      await store.delete('mursten:premium_test', false);
-    } catch(e){}
+    renderFormue();
+    try { await store.delete('mursten:formue', false); } catch(e){}
   });
 
   // ---------- initial load ----------
@@ -1532,6 +1736,7 @@
       setValBlank('f_udlejning_stigning', formue.f_udlejning_stigning);
       setValBlank('f_udlejning_rente', formue.f_udlejning_rente);
       setValBlank('f_udlejning_løbetid', formue.f_udlejning_løbetid);
+      setValBlank('f_udgifter', formue.f_udgifter);
       (formue.positioner || []).forEach(p => document.getElementById('f_positioner').appendChild(createPosRow(p)));
     }
 
