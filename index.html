@@ -404,7 +404,7 @@
 
   <main>
     <!-- TAB 2: UDLEJNING -->
-    <section class="panel" id="panel-udlejning">
+    <section class="panel active" id="panel-udlejning">
       <div class="label">Ejendommen</div>
       <div class="field"><label class="f-label">K&oslash;bspris (kr)</label><input type="text" id="u_pris" placeholder="1.500.000"></div>
       <div class="field-row">
@@ -557,12 +557,6 @@
       </div>
       <div class="note">Renteandelen (inkl. realkreditbidrag, som en forenkling) antages fradragsberettiget &ndash; afdrag er det ikke. Bygger p&aring; f&oslash;rste &aring;rs rente. Skattetallet er en grov tommelfingerregel, ikke en skatteberegning &ndash; tal med en revisor om din konkrete situation.</div>
 
-      <div class="label">Stress-test af cashflow</div>
-      <div class="card">
-        <div id="u_stress_rows"></div>
-      </div>
-      <div class="hint">Viser cashflowet, hvis noget g&aring;r skidt &ndash; dine egne indtastede tal &aelig;ndres ikke.</div>
-
       <div class="label">Gem denne ejendom</div>
       <div class="field"><label class="f-label">Navn/adresse</label><input type="text" id="u_portefolje_navn" placeholder="fx Blomstervej 12"></div>
       <div style="display:flex; gap:8px;">
@@ -607,15 +601,6 @@
         <div class="card-row total"><span>Samlet formue</span><span class="num" id="f_out_total"></span></div>
       </div>
 
-      <div class="label">&#127958;&#65039; &Oslash;konomisk frihed</div>
-      <div class="field"><label class="f-label">M&aring;nedlige private udgifter (kr.)</label><input type="text" id="f_udgifter" placeholder="25.000"></div>
-      <div class="card">
-        <div class="card-row"><span>Passiv indkomst/md</span><span class="num" id="f_out_frihed_indkomst"></span></div>
-        <div class="card-row total"><span>D&aelig;kningsgrad</span><span class="num" id="f_out_frihed_pct"></span></div>
-        <div class="card-row"><span id="f_out_frihed_mangler_label">Du mangler/md</span><span class="num" id="f_out_frihed_mangler"></span></div>
-      </div>
-      <div class="hint">Passiv indkomst er cashflowet fra dine udlejningsejendomme (efterf&oslash;lgende &aring;r, hentet fra Portef&oslash;lje-fanen), delt over 12 m&aring;neder. V&aelig;rdistigning, afdrag og afkast fra investeringer t&aelig;ller ikke med, da det ikke er penge, du kan bruge til at betale regninger med lige nu.</div>
-
       <div class="label">Fordeling</div>
       <div id="f_allocation"></div>
 
@@ -640,7 +625,7 @@
     </section>
 
     <!-- TAB 4: PORTEFØLJE -->
-    <section class="panel active" id="panel-portefolje">
+    <section class="panel" id="panel-portefolje">
       <div class="label">Vis tal for</div>
       <div class="unit-toggle" id="p_periode_toggle" style="width:100%;">
         <button type="button" class="unit-btn" data-mode="ar1" style="flex:1;">1. &aring;r</button>
@@ -677,9 +662,9 @@
   </main>
 
   <nav class="tabs">
-    <button class="tab-btn" data-tab="udlejning" type="button"><span class="icon">&#127970;</span><span class="txt">Udlejning</span></button>
+    <button class="tab-btn active" data-tab="udlejning" type="button"><span class="icon">&#127970;</span><span class="txt">Udlejning</span></button>
     <button class="tab-btn" data-tab="formue" type="button"><span class="icon">&#128202;</span><span class="txt">Formue</span></button>
-    <button class="tab-btn active" data-tab="portefolje" type="button"><span class="icon">&#128193;</span><span class="txt">Portef&oslash;lje</span></button>
+    <button class="tab-btn" data-tab="portefolje" type="button"><span class="icon">&#128193;</span><span class="txt">Portef&oslash;lje</span></button>
   </nav>
 </div>
 
@@ -754,69 +739,6 @@
     if (n <= 0) return 0;
     if (r === 0) return principal/n;
     return principal * r / (1 - Math.pow(1+r, -n));
-  }
-
-  function beregnCashflow(d, periodeMode){
-    const restlån = Math.max(0, d.pris - d.udbetaling);
-    let realkreditlån, banklån;
-    if (d.finansieringstype === 'kontant') { realkreditlån = 0; banklån = 0; }
-    else if (d.finansieringstype === 'andet') { realkreditlån = restlån; banklån = 0; }
-    else { realkreditlån = Math.min(d.pris*0.8, restlån); banklån = restlån - realkreditlån; }
-
-    let rkEffektivRente, rkYdelseÅr;
-    if (d.finansieringstype === 'andet') {
-      rkEffektivRente = d.andet_rente;
-      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.andet_løbetid) * 12;
-    } else {
-      rkEffektivRente = d.rk_rente + d.rk_bidrag;
-      rkYdelseÅr = annuityPayment(realkreditlån, rkEffektivRente, d.rk_løbetid) * 12;
-    }
-    const rkRenteÅr = realkreditlån * (rkEffektivRente/100);
-    const bankYdelseÅr = annuityPayment(banklån, d.bank_rente, d.bank_løbetid) * 12;
-    const bankRenteÅr = banklån * (d.bank_rente/100);
-    const ydelseÅrSamlet = rkYdelseÅr + bankYdelseÅr;
-    const renteÅrSamlet = rkRenteÅr + bankRenteÅr;
-
-    const lejeÅrFør = d.leje * 12;
-    const lejeÅrEfter = lejeÅrFør * (1 - d.tomgang/100);
-    const adminTotal = d.adminMode === '%' ? lejeÅrEfter * (d.adminRaw/100) : d.adminRaw;
-    const diverseTotal = d.diverse.reduce((sum,p) => sum + p.værdi, 0);
-    const driftsomk = d.ejendomsskat + d.forsikring + d.vedligeholdTotal + adminTotal + diverseTotal;
-    const NOI = lejeÅrEfter - driftsomk;
-    const cashflowFørSkat = NOI - ydelseÅrSamlet;
-
-    const skattepligtigt = Math.max(0, NOI - renteÅrSamlet);
-    const skatBeløb = skattepligtigt * (d.skattesats/100);
-    const cashflowEfterfolgende = cashflowFørSkat - skatBeløb;
-
-    if (periodeMode !== 'ar1') return cashflowEfterfolgende;
-
-    const harBank = banklån > 0;
-    const roundUp100 = n => Math.ceil(n/100)*100;
-    const tinglysningSkøde = 1850 + roundUp100(d.pris*0.006);
-    const tinglysningRkPant = 1825 + roundUp100(realkreditlån*0.0125);
-    const tinglysningBankPant = 1825 + roundUp100(banklån*0.0125);
-    const rkStiftelseKr = realkreditlån * (d.ho_rk_stiftelse/100);
-    const bankProvisionKr = Math.min(banklån * (d.ho_bank_stiftelse/100), 10000);
-    const bankStiftelseKr = d.ho_bank_etablering + bankProvisionKr;
-    const handelsomkTotal = tinglysningSkøde + tinglysningRkPant + (harBank ? tinglysningBankPant : 0) + rkStiftelseKr + (harBank ? bankStiftelseKr : 0) + d.ho_advokat + d.ho_diverse;
-    return cashflowEfterfolgende - handelsomkTotal;
-  }
-
-  function visStressTest(){
-    const d = readUdlejning();
-    const periodeMode = document.getElementById('u_periode_toggle').dataset.mode;
-    const scenarier = [
-      { navn: 'Som indtastet', override: {} },
-      { navn: 'Rente +2%-point', override: { rk_rente: d.rk_rente+2, bank_rente: d.bank_rente+2, andet_rente: d.andet_rente+2 } },
-      { navn: 'Leje -10%', override: { leje: d.leje*0.9 } },
-      { navn: 'Tomgang +10%-point', override: { tomgang: d.tomgang+10 } },
-      { navn: 'Alt det d\u00e5rlige samtidig', override: { rk_rente: d.rk_rente+2, bank_rente: d.bank_rente+2, andet_rente: d.andet_rente+2, leje: d.leje*0.9, tomgang: d.tomgang+10 } }
-    ];
-    document.getElementById('u_stress_rows').innerHTML = scenarier.map(s => {
-      const cf = beregnCashflow(Object.assign({}, d, s.override), periodeMode);
-      return '<div class="card-row"><span>' + s.navn + '</span><span class="num ' + (cf >= 0 ? 'positive' : 'negative') + '">' + kr(cf) + '</span></div>';
-    }).join('');
   }
 
   // ---------- tabs ----------
@@ -1109,7 +1031,6 @@
     cfe.textContent = kr(cashflowVist);
     cfe.className = 'num ' + (cashflowVist >= 0 ? 'positive' : 'negative');
     document.getElementById('u_out_coc').textContent = pct(coc);
-    visStressTest();
   }
   function saveUdlejning(){
     const d = readUdlejning();
@@ -1258,26 +1179,6 @@
       .map(type => '<div class="card-row"><span>+ Afkast, ' + typeLabels[type] + '</span><span class="num">' + kr(projInvesteringerPrType[type]) + '</span></div>')
       .join('');
     document.getElementById('f_out_proj_total').textContent = kr(projTotal);
-
-    const udgifterMd = getVal('f_udgifter');
-    const passivIndkomstMd = projCashflow / 12;
-    const dækningsgrad = udgifterMd > 0 ? (passivIndkomstMd/udgifterMd*100) : 0;
-    const manglerMd = Math.max(0, udgifterMd - passivIndkomstMd);
-    document.getElementById('f_out_frihed_indkomst').textContent = kr(passivIndkomstMd);
-    const frihedPct = document.getElementById('f_out_frihed_pct');
-    frihedPct.textContent = pct(Math.max(0, dækningsgrad));
-    frihedPct.className = 'num ' + (dækningsgrad >= 100 ? 'positive' : '');
-    const manglerLabel = document.getElementById('f_out_frihed_mangler_label');
-    const manglerVal = document.getElementById('f_out_frihed_mangler');
-    if (udgifterMd > 0 && dækningsgrad >= 100) {
-      manglerLabel.textContent = 'Fuldt d\u00e6kket';
-      manglerVal.textContent = '\u2713';
-      manglerVal.className = 'num positive';
-    } else {
-      manglerLabel.textContent = 'Du mangler/md';
-      manglerVal.textContent = kr(manglerMd);
-      manglerVal.className = 'num';
-    }
   }
 
   function saveFormue(){
@@ -1288,7 +1189,6 @@
       f_udlejning_værdi: getVal('f_udlejning_værdi'), f_udlejning_restgæld: getVal('f_udlejning_restgæld'),
       f_udlejning_stigning: getVal('f_udlejning_stigning'),
       f_udlejning_rente: getVal('f_udlejning_rente'), f_udlejning_løbetid: getVal('f_udlejning_løbetid'),
-      f_udgifter: getVal('f_udgifter'),
       positioner: readPositioner()
     };
     try { store.set('mursten:formue', JSON.stringify(data), false); } catch(e){}
@@ -1300,7 +1200,7 @@
     saveFormue();
   });
 
-  ['f_bolig_værdi','f_bolig_restgæld','f_bolig_stigning','f_bolig_rente','f_bolig_løbetid','f_udlejning_værdi','f_udlejning_restgæld','f_udlejning_stigning','f_udlejning_rente','f_udlejning_løbetid','f_udgifter'].forEach(id => {
+  ['f_bolig_værdi','f_bolig_restgæld','f_bolig_stigning','f_bolig_rente','f_bolig_løbetid','f_udlejning_værdi','f_udlejning_restgæld','f_udlejning_stigning','f_udlejning_rente','f_udlejning_løbetid'].forEach(id => {
     tilladKunTal(document.getElementById(id));
     document.getElementById(id).addEventListener('input', () => { renderFormue(); saveFormue(); });
   });
@@ -1702,7 +1602,6 @@
     setValBlank('f_udlejning_stigning');
     setValBlank('f_udlejning_rente');
     setValBlank('f_udlejning_løbetid');
-    setValBlank('f_udgifter');
     document.getElementById('f_positioner').innerHTML = '';
     renderFormue();
     try { await store.delete('mursten:formue', false); } catch(e){}
@@ -1736,7 +1635,6 @@
       setValBlank('f_udlejning_stigning', formue.f_udlejning_stigning);
       setValBlank('f_udlejning_rente', formue.f_udlejning_rente);
       setValBlank('f_udlejning_løbetid', formue.f_udlejning_løbetid);
-      setValBlank('f_udgifter', formue.f_udgifter);
       (formue.positioner || []).forEach(p => document.getElementById('f_positioner').appendChild(createPosRow(p)));
     }
 
