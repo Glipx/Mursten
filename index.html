@@ -681,7 +681,7 @@
   function tilladKunTal(input){
     if (!input) return;
     input.addEventListener('input', () => {
-      const filtered = input.value.replace(/[^0-9.,\-]/g, '');
+      const filtered = input.value.replace(/[^0-9,\-]/g, '');
       if (filtered !== input.value) input.value = filtered;
     });
   }
@@ -1426,10 +1426,25 @@
   });
 
   function gørFeltNumerisk(el){
+    el.addEventListener('keydown', (e) => {
+      if (el.selectionStart !== el.selectionEnd) return; // lad markerede tekstvalg opføre sig normalt
+      const pos = el.selectionStart;
+      if (e.key === 'Backspace' && pos > 0 && el.value[pos-1] === '.') {
+        e.preventDefault();
+        el.value = el.value.slice(0, pos-2) + el.value.slice(pos);
+        el.selectionStart = el.selectionEnd = pos-2;
+        el.dispatchEvent(new Event('input', { bubbles:true }));
+      } else if (e.key === 'Delete' && el.value[pos] === '.') {
+        e.preventDefault();
+        el.value = el.value.slice(0, pos) + el.value.slice(pos+2);
+        el.selectionStart = el.selectionEnd = pos;
+        el.dispatchEvent(new Event('input', { bubbles:true }));
+      }
+    });
     el.addEventListener('input', () => {
       const cursorPos = el.selectionStart;
       const before = el.value;
-      const cleaned = before.replace(/[^0-9.,]/g, '');
+      const cleaned = before.replace(/[^0-9,]/g, '');
       if (cleaned !== before) {
         el.value = cleaned;
         const diff = before.length - cleaned.length;
