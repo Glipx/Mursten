@@ -744,15 +744,16 @@
   };
 
   function createDiverseRow(item){
-    item = item || { navn:'', værdi:0 };
+    item = item || { navn:'', værdi:null };
     const row = document.createElement('div');
     row.className = 'diverse-row';
     row.innerHTML =
       '<input type="text" class="d-navn" placeholder="post, fx skadedyr">' +
-      '<input type="text" class="d-værdi" placeholder="kr/&aring;r">' +
+      '<input type="text" class="d-værdi" placeholder="2.000">' +
       '<button class="d-remove" type="button" aria-label="Fjern">&times;</button>';
-    row.querySelector('.d-navn').value = item.navn;
-    row.querySelector('.d-værdi').value = formatNumber(item.værdi);
+    row.querySelector('.d-navn').value = item.navn || '';
+    row.querySelector('.d-værdi').value = (item.værdi != null) ? formatNumber(item.værdi) : '';
+    gørFeltNumerisk(row.querySelector('.d-værdi'));
     row.querySelector('.d-remove').addEventListener('click', () => {
       row.remove();
       renderUdlejning();
@@ -1246,16 +1247,30 @@
 
     if (d) {
       const restlån = Math.max(0, d.pris - d.udbetaling);
-      const realkreditlån = Math.min(d.pris*0.8, restlån);
-      const banklån = restlån - realkreditlån;
-      html += '<div class="label">Finansiering</div><div class="card">' +
-        detailRow('Realkreditl\u00e5n', kr(realkreditlån)) +
-        '<div class="hint" style="margin:-4px 0 8px;">' + d.rk_rente + '% rente + ' + d.rk_bidrag + '% bidrag, ' + d.rk_løbetid + ' \u00e5r</div>' +
-        (banklån > 0 ? (
-          detailRow('Bankl\u00e5n', kr(banklån)) +
-          '<div class="hint" style="margin:-4px 0 0;">' + d.bank_rente + '% rente, ' + d.bank_løbetid + ' \u00e5r</div>'
-        ) : '') +
-        '</div>';
+      let realkreditlån, banklån;
+      if (d.finansieringstype === 'kontant') {
+        realkreditlån = 0; banklån = 0;
+      } else if (d.finansieringstype === 'andet') {
+        realkreditlån = restlån; banklån = 0;
+      } else {
+        realkreditlån = Math.min(d.pris*0.8, restlån);
+        banklån = restlån - realkreditlån;
+      }
+      html += '<div class="label">Finansiering</div><div class="card">';
+      if (d.finansieringstype === 'kontant') {
+        html += '<div class="hint" style="margin:0;">Ejendommen er k\u00f8bt kontant \u2013 intet l\u00e5n, ingen renteudgifter.</div>';
+      } else if (d.finansieringstype === 'andet') {
+        html += detailRow('L\u00e5n', kr(realkreditlån)) +
+          '<div class="hint" style="margin:-4px 0 0;">' + formatNumber(d.andet_rente) + '% rente, ' + formatNumber(d.andet_løbetid) + ' \u00e5r</div>';
+      } else {
+        html += detailRow('Realkreditl\u00e5n', kr(realkreditlån)) +
+          '<div class="hint" style="margin:-4px 0 8px;">' + formatNumber(d.rk_rente) + '% rente + ' + formatNumber(d.rk_bidrag) + '% bidrag, ' + formatNumber(d.rk_løbetid) + ' \u00e5r</div>' +
+          (banklån > 0 ? (
+            detailRow('Bankl\u00e5n', kr(banklån)) +
+            '<div class="hint" style="margin:-4px 0 0;">' + formatNumber(d.bank_rente) + '% rente, ' + formatNumber(d.bank_løbetid) + ' \u00e5r</div>'
+          ) : '');
+      }
+      html += '</div>';
       html += '<div class="label">Leje og drift</div><div class="card">' +
         detailRow('Samlet leje', kr(d.leje) + '/md') +
         detailRow('Tomgang', pct(d.tomgang)) +
