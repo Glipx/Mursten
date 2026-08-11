@@ -560,8 +560,8 @@
       <div class="label">Gem denne ejendom</div>
       <div class="field"><label class="f-label">Navn/adresse</label><input type="text" id="u_portefolje_navn" placeholder="fx Blomstervej 12"></div>
       <div style="display:flex; gap:8px;">
-        <button class="add-pos" id="u_add_portefolje_btn" type="button" style="flex:1;">+ Tilf&oslash;j til portef&oslash;lje</button>
-        <button class="add-pos" id="u_annuller_rediger_btn" type="button" style="flex:0 0 auto; display:none;">Annull&eacute;r</button>
+        <button class="add-pos" id="u_add_portefolje_btn" type="button" style="flex:1; width:auto;">+ Tilf&oslash;j til portef&oslash;lje</button>
+        <button class="add-pos" id="u_annuller_rediger_btn" type="button" style="flex:0 0 auto; width:auto; display:none;">Annull&eacute;r</button>
       </div>
       <div class="hint" id="u_portefolje_indikator" style="opacity:0; transition:opacity 0.4s ease;">Tilf&oslash;jet til portef&oslash;ljen &#10003;</div>
 
@@ -615,12 +615,6 @@
       </div>
       <div class="hint">Cashflowet hentes automatisk fra Portef&oslash;lje-fanens "efterf&oslash;lgende &aring;r"-tal. Afdrag beregnes ud fra rente og restl&oslash;betid nedenfor, som en forenkling baseret p&aring; f&oslash;rste &aring;rs rente.</div>
 
-      <div class="share-row no-print">
-        <button class="share-btn" id="f_share_btn" type="button">&#128228; Del</button>
-        <button class="share-btn locked" id="f_pdf_btn" type="button">&#128274; Print/PDF (Plus)</button>
-      </div>
-      <div class="share-indicator no-print" id="f_share_indikator"></div>
-
       <button class="reset-tab" id="resetFormue" type="button">Nulstil formue</button>
     </section>
 
@@ -644,20 +638,6 @@
       <div class="label">Ejendomme</div>
       <div id="p_liste"></div>
       <div class="hint" id="p_tom_besked">Ingen ejendomme endnu &ndash; tilf&oslash;j en fra Udlejnings-fanen.</div>
-
-      <div class="mockup-card" id="p_plus_kort">
-        <span class="mockup-label">Frivilligt opgraderingsk&oslash;b</span>
-        <h4>&#128274; Mursten Plus</h4>
-        <p id="p_plus_text">Den gratis version viser op til 2 ejendomme i porteføljen. Et engangskøb på 39 kr giver ubegrænsede ejendomme, Print/PDF og detaljeret handelsomk-beregning &ndash; og støtter den fortsatte udvikling af appen.</p>
-        <button class="mockup-btn" id="p_upgrade_btn" type="button">Opgrader &ndash; 39 kr</button>
-        <div class="hint" id="p_upgrade_indikator" style="text-align:center; margin-top:8px; opacity:0; transition:opacity 0.4s ease;"></div>
-      </div>
-
-      <div class="share-row no-print">
-        <button class="share-btn" id="p_share_btn" type="button">&#128228; Del</button>
-        <button class="share-btn locked" id="p_pdf_btn" type="button">&#128274; Print/PDF (Plus)</button>
-      </div>
-      <div class="share-indicator no-print" id="p_share_indikator"></div>
     </section>
   </main>
 
@@ -1207,7 +1187,6 @@
 
   // ================= TAB 4: PORTEFØLJE =================
   let porteføljeListe = [];
-  let premiumUnlocked = false;
   let redigerendeId = null;
 
   function startRediger(entry){
@@ -1219,7 +1198,7 @@
     setUdlejningFields(Object.assign({}, udlejningDefaults, entry.data));
     document.getElementById('u_portefolje_navn').value = entry.navn;
     renderUdlejning();
-    document.getElementById('u_add_portefolje_btn').textContent = '\u270E Opdat\u00e9r i portef\u00f8lje';
+    document.getElementById('u_add_portefolje_btn').textContent = '\u270E Opdat\u00e9r';
     document.getElementById('u_annuller_rediger_btn').style.display = 'block';
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -1369,15 +1348,6 @@
   }
 
   document.getElementById('u_add_portefolje_btn').addEventListener('click', async () => {
-    if (!premiumUnlocked && redigerendeId === null && porteføljeListe.length >= 2) {
-      const ind = document.getElementById('u_portefolje_indikator');
-      ind.textContent = '\uD83D\uDD12 Den gratis version har plads til 2 ejendomme \u2013 pr\u00f8v Mursten Plus i Portef\u00f8lje-fanen for flere';
-      ind.style.color = 'var(--brick)';
-      ind.style.opacity = '1';
-      clearTimeout(ind._t);
-      ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 3500);
-      return;
-    }
     const d = readUdlejning();
     const restlån = Math.max(0, d.pris - d.udbetaling);
     let realkreditlån, banklån;
@@ -1455,99 +1425,6 @@
     ind._t = setTimeout(() => ind.style.opacity = '0', 1500);
   });
 
-  // ---------- del / pdf ----------
-  async function shareOrCopy(text, title, indicatorId){
-    if (navigator.share) {
-      try { await navigator.share({ title, text }); return; } catch(e){ /* brugeren fortrød eller annullerede, ingen fejl nødvendig */ }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      const ind = document.getElementById(indicatorId);
-      ind.textContent = 'Kopieret til udklipsholder \u2713';
-      ind.style.color = '';
-      ind.style.opacity = '1';
-      clearTimeout(ind._t);
-      ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 2000);
-    } catch(e){
-      window.prompt('Kopiér teksten herunder manuelt:', text);
-    }
-  }
-
-  function buildFormueTekst(){
-    const total = document.getElementById('f_out_total').textContent;
-    const projTotal = document.getElementById('f_out_proj_total').textContent;
-    return 'Formue-oversigt fra Mursten\n\n' +
-      'Samlet formue: ' + total + '\n' +
-      'Forventet formue om 1 år: ' + projTotal + '\n';
-  }
-
-  function buildPorteføljeTekst(){
-    const mode = document.getElementById('p_periode_toggle').dataset.mode;
-    const periodeLabel = mode === 'ar1' ? '1. år' : 'efterfølgende år';
-    let tekst = 'Portefølje-oversigt fra Mursten (' + periodeLabel + ')\n\n';
-    porteføljeListe.forEach(e => {
-      const cf = formatEntryCashflow(e, mode);
-      tekst += '- ' + e.navn + ': ' + kr(e.pris) + ' kr, cashflow ' + kr(cf) + ' kr/år, cash-on-cash ' + pct(e.coc) + '\n';
-    });
-    tekst += '\nSamlet ejendomsværdi: ' + document.getElementById('p_out_værdi').textContent + '\n';
-    tekst += 'Samlet cashflow/år: ' + document.getElementById('p_out_cashflow').textContent + '\n';
-    tekst += 'Samlet cash-on-cash: ' + document.getElementById('p_out_coc').textContent + '\n';
-    return tekst;
-  }
-
-  document.getElementById('f_share_btn').addEventListener('click', () => {
-    shareOrCopy(buildFormueTekst(), 'Min formue-oversigt', 'f_share_indikator');
-  });
-  function visLåstBesked(indicatorId){
-    const ind = document.getElementById(indicatorId);
-    ind.textContent = '\uD83D\uDD12 Print/PDF kr\u00e6ver Mursten Plus \u2013 pr\u00f8v det i Portef\u00f8lje-fanen';
-    ind.style.opacity = '1';
-    clearTimeout(ind._t);
-    ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 2500);
-  }
-
-  function opdaterPdfKnapper(){
-    ['f_pdf_btn', 'p_pdf_btn'].forEach(id => {
-      const btn = document.getElementById(id);
-      if (premiumUnlocked) {
-        btn.classList.remove('locked');
-        btn.textContent = '\uD83D\uDDA8\uFE0F Print/PDF';
-      } else {
-        btn.classList.add('locked');
-        btn.textContent = '\uD83D\uDD12 Print/PDF (Plus)';
-      }
-    });
-  }
-
-  async function saetPremium(unlocked){
-    premiumUnlocked = unlocked;
-    try { await store.set('mursten:premium_test', unlocked ? 'true' : 'false', false); } catch(e){}
-    opdaterPdfKnapper();
-    document.getElementById('p_plus_kort').style.display = premiumUnlocked ? 'none' : 'block';
-    renderPortefolje();
-  }
-
-  document.getElementById('f_pdf_btn').addEventListener('click', () => {
-    if (premiumUnlocked) window.print();
-    else visLåstBesked('f_share_indikator');
-  });
-  document.getElementById('p_upgrade_btn').addEventListener('click', () => {
-    if (premiumUnlocked) return;
-    saetPremium(true);
-    const ind = document.getElementById('p_upgrade_indikator');
-    ind.textContent = '\u2713 Mursten Plus er aktiveret \u2013 tak for dit k\u00f8b!';
-    ind.style.opacity = '1';
-    clearTimeout(ind._t);
-    ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 3000);
-  });
-  document.getElementById('p_share_btn').addEventListener('click', () => {
-    shareOrCopy(buildPorteføljeTekst(), 'Min portefølje-oversigt', 'p_share_indikator');
-  });
-  document.getElementById('p_pdf_btn').addEventListener('click', () => {
-    if (premiumUnlocked) window.print();
-    else visLåstBesked('p_share_indikator');
-  });
-
   function gørFeltNumerisk(el){
     el.addEventListener('input', () => {
       const cursorPos = el.selectionStart;
@@ -1584,10 +1461,8 @@
   document.getElementById('resetUdlejning').addEventListener('click', async () => {
     setUdlejningFields(udlejningDefaults);
     renderUdlejning();
-    await saetPremium(false);
     try {
       await store.delete('mursten:udlejning', false);
-      await store.delete('mursten:premium_test', false);
     } catch(e){}
   });
 
@@ -1614,13 +1489,6 @@
     try { const r = await store.get('mursten:formue', false); if (r && r.value) formue = JSON.parse(r.value); } catch(e){}
     try { const r = await store.get('mursten:portefolje', false); if (r && r.value) portefolje = JSON.parse(r.value); } catch(e){}
     porteføljeListe = Array.isArray(portefolje) ? portefolje : [];
-    try {
-      const r = await store.get('mursten:premium_test', false);
-      premiumUnlocked = !!(r && r.value === 'true');
-    } catch(e){ premiumUnlocked = false; }
-    opdaterPdfKnapper();
-    document.getElementById('p_upgrade_btn').textContent = premiumUnlocked ? 'Du har Mursten Plus \u2713' : 'Opgrader \u2013 39 kr';
-    document.getElementById('p_plus_kort').style.display = premiumUnlocked ? 'none' : 'block';
 
     setUdlejningFields(Object.assign({}, udlejningDefaults, udlejning || {}));
 
