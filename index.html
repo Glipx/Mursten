@@ -620,12 +620,7 @@
 
     <!-- TAB 4: PORTEFØLJE -->
     <section class="panel" id="panel-portefolje">
-      <div class="label">Vis tal for</div>
-      <div class="unit-toggle" id="p_periode_toggle" style="width:100%;">
-        <button type="button" class="unit-btn" data-mode="ar1" style="flex:1;">1. &aring;r</button>
-        <button type="button" class="unit-btn active" data-mode="efterfolgende" style="flex:1;">Efterf&oslash;lgende &aring;r</button>
-      </div>
-      <div class="hint">1. &aring;r inkluderer handelsomkostningerne ved k&oslash;bet oveni de l&oslash;bende udgifter &ndash; efterf&oslash;lgende &aring;r g&oslash;r ikke, da de kun betales &eacute;n gang.</div>
+      <div class="hint">Hver ejendom har sin egen "Vis tal for"-vælger nedenfor, s&aring; du kan se 1. &aring;r for en nyk&oslash;bt ejendom og efterf&oslash;lgende &aring;r for en &aelig;ldre &ndash; det samlede overblik l&aelig;gger tallene sammen ud fra det, du har valgt for hver.</div>
 
       <div class="card">
         <div class="card-row"><span>Antal ejendomme</span><span class="num" id="p_out_antal"></span></div>
@@ -1215,15 +1210,8 @@
   document.getElementById('u_annuller_rediger_btn').addEventListener('click', afslutRediger);
 
 
-  document.getElementById('p_periode_toggle').dataset.mode = 'efterfolgende';
-  document.getElementById('p_periode_toggle').querySelectorAll('.unit-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.getElementById('p_periode_toggle').querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('p_periode_toggle').dataset.mode = btn.dataset.mode;
-      renderPortefolje();
-    });
-  });
+  const periodeValgt = {};
+  function hentPeriode(id){ return periodeValgt[id] || 'efterfolgende'; }
 
   function formatEntryCashflow(entry, mode){
     return mode === 'ar1' ? entry.cashflowAr1 : entry.cashflowEfterfolgende;
@@ -1304,11 +1292,10 @@
   });
 
   function renderPortefolje(){
-    const mode = document.getElementById('p_periode_toggle').dataset.mode;
     const antal = porteføljeListe.length;
     const samletVærdi = porteføljeListe.reduce((s,e) => s + e.pris, 0);
     const samletInvesteret = porteføljeListe.reduce((s,e) => s + e.udbetaling + e.handelsomkTotal, 0);
-    const samletCashflow = porteføljeListe.reduce((s,e) => s + formatEntryCashflow(e, mode), 0);
+    const samletCashflow = porteføljeListe.reduce((s,e) => s + formatEntryCashflow(e, hentPeriode(e.id)), 0);
     const samletCoc = samletInvesteret > 0 ? (samletCashflow/samletInvesteret*100) : 0;
 
     document.getElementById('p_out_antal').textContent = antal;
@@ -1322,11 +1309,16 @@
     const liste = document.getElementById('p_liste');
     liste.innerHTML = '';
     porteføljeListe.forEach(entry => {
+      const mode = hentPeriode(entry.id);
       const cf = formatEntryCashflow(entry, mode);
       const div = document.createElement('div');
       div.className = 'portfolio-entry';
       div.innerHTML =
         '<div class="portfolio-entry-header"><span class="navn"></span><span><button class="edit" type="button" aria-label="Redig&eacute;r">&#9998;</button><button class="remove" type="button" aria-label="Fjern">&times;</button></span></div>' +
+        '<div class="unit-toggle p-periode-mini" style="width:100%; margin:6px 0 10px;">' +
+          '<button type="button" class="unit-btn' + (mode==='ar1'?' active':'') + '" data-mode="ar1" style="flex:1;">1. &aring;r</button>' +
+          '<button type="button" class="unit-btn' + (mode==='efterfolgende'?' active':'') + '" data-mode="efterfolgende" style="flex:1;">Efterf&oslash;lgende &aring;r</button>' +
+        '</div>' +
         '<div class="card-row"><span>K&oslash;bspris</span><span class="num"></span></div>' +
         '<div class="card-row"><span>Antal lejem&aring;l</span><span class="num"></span></div>' +
         '<div class="card-row"><span>Nettoafkast</span><span class="num"></span></div>' +
@@ -1341,6 +1333,13 @@
       const cfEl = div.querySelector('.cf');
       cfEl.textContent = kr(cf);
       cfEl.classList.add(cf >= 0 ? 'positive' : 'negative');
+      div.querySelectorAll('.p-periode-mini .unit-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          periodeValgt[entry.id] = btn.dataset.mode;
+          renderPortefolje();
+        });
+      });
       div.querySelector('.edit').addEventListener('click', (e) => {
         e.stopPropagation();
         startRediger(entry);
