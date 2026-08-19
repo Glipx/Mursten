@@ -613,7 +613,7 @@
         <div id="f_proj_investeringer_rows"></div>
         <div class="card-row total"><span>Forventet formue om 1 &aring;r</span><span class="num" id="f_out_proj_total"></span></div>
       </div>
-      <div class="hint">Cashflowet hentes automatisk fra Portef&oslash;lje-fanens "efterf&oslash;lgende &aring;r"-tal. Afdrag beregnes ud fra rente og restl&oslash;betid nedenfor, som en forenkling baseret p&aring; f&oslash;rste &aring;rs rente.</div>
+      <div class="hint">Cashflowet hentes automatisk fra Portef&oslash;lje-fanen, ud fra den periode (1. &aring;r/efterf&oslash;lgende &aring;r) du har valgt for hver enkelt ejendom der. Afdrag beregnes ud fra rente og restl&oslash;betid nedenfor, som en forenkling baseret p&aring; f&oslash;rste &aring;rs rente.</div>
 
       <button class="reset-tab" id="resetFormue" type="button">Nulstil formue</button>
     </section>
@@ -1143,7 +1143,7 @@
     }
     const projAfdrag = boligAfdrag + udlejningAfdrag;
 
-    const projCashflow = porteføljeListe.reduce((s,e) => s + e.cashflowEfterfolgende, 0);
+    const projCashflow = porteføljeListe.reduce((s,e) => s + formatEntryCashflow(e, hentPeriode(e.id)), 0);
     const projInvesteringerPrType = { 'Aktie/ETF':0, 'Obligation':0, 'Kontant':0, 'Andet':0 };
     pos.forEach(p => { projInvesteringerPrType[p.type] = (projInvesteringerPrType[p.type]||0) + p.værdi * (p.afkast/100); });
     const projInvesteringer = Object.values(projInvesteringerPrType).reduce((a,b) => a+b, 0);
@@ -1345,6 +1345,7 @@
           e.stopPropagation();
           periodeValgt[entry.id] = btn.dataset.mode;
           renderPortefolje();
+          renderFormue();
         });
       });
       div.querySelector('.edit').addEventListener('click', (e) => {
