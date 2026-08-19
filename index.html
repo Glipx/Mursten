@@ -144,6 +144,12 @@
     background:none; border:none; cursor:pointer; font-family:inherit;
   }
   .reset-all:hover{ color:#fff; }
+  .settings-btn{
+    position:absolute; top:22px; right:20px;
+    background:rgba(255,255,255,0.12); border:none; border-radius:10px;
+    width:36px; height:36px; font-size:17px; cursor:pointer; line-height:1;
+  }
+  .settings-btn:hover{ background:rgba(255,255,255,0.22); }
   .reset-tab{
     display:block; margin-top:18px;
     font-size:11.5px; color:var(--ink-faint);
@@ -397,7 +403,30 @@
       <div class="detail-body" id="detailBody"></div>
     </div>
   </div>
+  <div class="detail-overlay" id="settingsOverlay" style="display:none;">
+    <div class="detail-card">
+      <div class="detail-header">
+        <span class="detail-navn">Indstillinger</span>
+        <button class="detail-close" id="settingsClose" type="button" aria-label="Luk">&times;</button>
+      </div>
+      <div class="detail-body">
+        <div class="label">Backup af dine data</div>
+        <p class="hint" style="margin-top:0;">Alle dine tal ligger udelukkende lokalt p&aring; denne enhed. Sletter du appen, rydder du enhedens data, eller skifter du telefon, forsvinder dine tal permanent &ndash; medmindre du selv har gemt en backup f&oslash;rst.</p>
+        <button class="add-pos" id="settingsExportBtn" type="button" style="width:100%; margin-top:8px;">&#128190; Eksport&eacute;r data som fil</button>
+        <button class="add-pos" id="settingsImportBtn" type="button" style="width:100%; margin-top:10px;">&#128194; Importer data fra fil</button>
+        <input type="file" id="settingsImportInput" accept="application/json" style="display:none;">
+        <div class="hint" id="settingsIndikator" style="text-align:center; margin-top:8px; opacity:0; transition:opacity 0.4s ease;"></div>
+
+        <div class="label" style="margin-top:24px;">Om Mursten</div>
+        <div class="card">
+          <div class="card-row"><span>Version</span><span class="num">1.0.0</span></div>
+        </div>
+        <p class="hint">Mursten sender ingen data nogen steder &ndash; alt regnes og gemmes lokalt p&aring; din egen enhed. <a href="https://glipx.github.io/Mursten/privacy.html" target="_blank" rel="noopener">L&aelig;s privatlivspolitikken</a>.</p>
+      </div>
+    </div>
+  </div>
   <header>
+    <button class="settings-btn" id="settingsBtn" type="button" aria-label="Indstillinger">&#9881;&#65039;</button>
     <h1>Mursten</h1>
     <p>Udlejnings- &amp; formueoverblik</p>
   </header>
@@ -1296,6 +1325,74 @@
   });
   document.getElementById('detailOverlay').addEventListener('click', (e) => {
     if (e.target.id === 'detailOverlay') document.getElementById('detailOverlay').style.display = 'none';
+  });
+
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsOverlay').style.display = 'flex';
+  });
+  document.getElementById('settingsClose').addEventListener('click', () => {
+    document.getElementById('settingsOverlay').style.display = 'none';
+  });
+  document.getElementById('settingsOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'settingsOverlay') document.getElementById('settingsOverlay').style.display = 'none';
+  });
+
+  function visSettingsBesked(tekst){
+    const ind = document.getElementById('settingsIndikator');
+    ind.textContent = tekst;
+    ind.style.opacity = '1';
+    clearTimeout(ind._t);
+    ind._t = setTimeout(() => { ind.style.opacity = '0'; }, 3000);
+  }
+
+  document.getElementById('settingsExportBtn').addEventListener('click', async () => {
+    try {
+      const data = { version: 1, eksportDato: new Date().toISOString() };
+      for (const nøgle of ['mursten:udlejning', 'mursten:formue', 'mursten:portefolje']) {
+        const r = await store.get(nøgle, false);
+        data[nøgle] = (r && r.value) ? JSON.parse(r.value) : null;
+      }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dato = new Date().toISOString().slice(0,10);
+      a.href = url;
+      a.download = 'mursten-backup-' + dato + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      visSettingsBesked('\u2713 Data eksporteret som fil');
+    } catch(e) {
+      visSettingsBesked('Kunne ikke eksport\u00e9re data');
+    }
+  });
+
+  document.getElementById('settingsImportBtn').addEventListener('click', () => {
+    document.getElementById('settingsImportInput').click();
+  });
+  document.getElementById('settingsImportInput').addEventListener('change', async (e) => {
+    const fil = e.target.files[0];
+    if (!fil) return;
+    try {
+      const tekst = await fil.text();
+      const data = JSON.parse(tekst);
+      if (!data || typeof data !== 'object' || !('mursten:udlejning' in data)) {
+        visSettingsBesked('Filen ligner ikke en gyldig Mursten-backup');
+        return;
+      }
+      for (const nøgle of ['mursten:udlejning', 'mursten:formue', 'mursten:portefolje']) {
+        if (data[nøgle] != null) {
+          await store.set(nøgle, JSON.stringify(data[nøgle]), false);
+        }
+      }
+      visSettingsBesked('\u2713 Data importeret \u2013 genindl\u00e6ser...');
+      setTimeout(() => window.location.reload(), 1200);
+    } catch(e) {
+      visSettingsBesked('Kunne ikke l\u00e6se filen \u2013 er det en gyldig backup-fil?');
+    } finally {
+      e.target.value = '';
+    }
   });
 
   function renderPortefolje(){
